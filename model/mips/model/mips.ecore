@@ -40,7 +40,7 @@
     </eStructuralFeatures>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="uri" eType="ecore:EDataType http://www.omg.org/spec/CWM/1.1/objectmodel/core#//String">
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-        <details key="documentation" value="A URI identifying a human-readable pattern specfication document that describes the interchange pattern."/>
+        <details key="documentation" value="A URI identifying a human-readable pattern specification document that describes the interchange pattern."/>
       </eAnnotations>
     </eStructuralFeatures>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="classification" eType="ecore:EDataType http://www.omg.org/spec/CWM/1.1/objectmodel/core#//String">
@@ -50,7 +50,7 @@
     </eStructuralFeatures>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="category" eType="ecore:EDataType http://www.omg.org/spec/CWM/1.1/objectmodel/core#//String">
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-        <details key="documentation" value="Identifies the usage category of the pattern: Mapping, Typing, Extension, Interpretation, Generation, Structural."/>
+        <details key="documentation" value="Identifies the usage category of the pattern: Interchange, Mapping, Typing, Extension, Interpretation, Generation, Structural."/>
       </eAnnotations>
     </eStructuralFeatures>
     <eStructuralFeatures xsi:type="ecore:EReference" name="projection" ordered="false"
@@ -95,7 +95,7 @@
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="SemanticContext" eSuperTypes="#//Projection">
     <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-      <details key="documentation" value="SemaniticContext is a concrete subclass of Projection that specifies a projection by naming the CWM model elements and associations comprising the projection, along with any constraints on those elements."/>
+      <details key="documentation" value="SemanticContext is a concrete subclass of Projection that specifies a projection by naming the CWM model elements and associations comprising the projection, along with any constraints on those elements."/>
     </eAnnotations>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="element" ordered="false"
         upperBound="-1" eType="ecore:EDataType http://www.omg.org/spec/CWM/1.1/objectmodel/core#//String">
@@ -154,7 +154,7 @@
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="ModeledSemanticContext" eSuperTypes="#//SemanticContext">
     <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-      <details key="documentation" value="ModeledSemanticContext is a subclass of SemanticContext that adds references to instances of MOF ModelElements and MOF Associations, as well as an association to MOF ModelElements as a means of specifying anchor classes. Constraints may be specified within ModelSemanticContext via the inherited SemanticContext::constraint attribute.&#xA;&#xA;Note that this class generally supports the construction of &quot;explicitly modeled&quot; pattern definitions; that is, pattern definitions composed of MOF metaclass instances (or MOF metaobjects), rather than simply logical class names."/>
+      <details key="documentation" value="ModeledSemanticContext is a subclass of SemanticContext that adds references to instances of MOF ModelElements and MOF Associations, as well as an association to MOF ModelElements as a means of specifying anchor classes. Constraints may be specified within ModeledSemanticContext via the inherited SemanticContext::constraint attribute.&#xA;&#xA;Note that this class generally supports the construction of &quot;explicitly modeled&quot; pattern definitions; that is, pattern definitions composed of MOF metaclass instances (or MOF metaobjects), rather than simply logical class names."/>
     </eAnnotations>
     <eStructuralFeatures xsi:type="ecore:EReference" name="mofElement" ordered="false"
         upperBound="-1" eType="ecore:EClass http://www.omg.org/spec/CWM/1.1/objectmodel/core#//ModelElement">
@@ -220,7 +220,7 @@
     </eStructuralFeatures>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="language" eType="ecore:EDataType http://www.omg.org/spec/CWM/1.1/objectmodel/core#//String">
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-        <details key="documentation" value="Specfies the names of the constraint language used."/>
+        <details key="documentation" value="Specifies the name of the constraint language used."/>
       </eAnnotations>
     </eStructuralFeatures>
   </eClassifiers>
