@@ -28,8 +28,8 @@ import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
 /**
  * Reads a database into one CWM catalog, in plain Java: open a JDBC connection, call
  * {@link CwmJdbcImport#load(Connection, JdbcToCwmConfig)}, done. That one call takes a snapshot of
- * the database's metadata through the metadata provider of its product (Oracle, PostgreSQL, H2, …)
- * and maps it onto CWM:
+ * the database's metadata through the metadata provider of its product (Oracle, PostgreSQL, SQL
+ * Server, MySQL, MariaDB, H2, …) and maps it onto CWM:
  *
  * <ul>
  * <li>the structure, {@code relational::Schema} with its tables, views, columns and their SQL
@@ -47,9 +47,14 @@ import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
  * </p>
  * <ul>
  * <li>{@link MetadataScope#DATABASE}, the whole database as its administrator sees it: every
- * schema, every object, every role and user, every membership and grant. Some databases want a
+ * schema, every object, every role and user, every membership and grant. Most databases want a
  * right for it, which the metadata provider of the database checks: Oracle
- * {@code SELECT_CATALOG_ROLE}; PostgreSQL shows every user the whole catalog.</li>
+ * {@code SELECT_CATALOG_ROLE}, SQL Server {@code VIEW DEFINITION} on the database, MySQL
+ * {@code SELECT, SHOW VIEW, TRIGGER ON *.*}, MariaDB
+ * {@code SELECT, SHOW VIEW, TRIGGER, EXECUTE ON *.*}; PostgreSQL shows every user the whole
+ * catalog. MySQL and MariaDB show a reader the structure of an object only where it holds a right
+ * on it, and its definition only with some: these rights on every object show it all, and a reader
+ * holding them needs no other.</li>
  * <li>{@link MetadataScope#USER}, what the connected user may see: the objects it holds a right on,
  * also in schemas of others, the roles it holds, its memberships and the grants that concern it.
  * What it may not see is missing, without an error.</li>
