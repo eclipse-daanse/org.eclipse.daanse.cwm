@@ -153,4 +153,38 @@ class PrivilegeLoaderRoundTripPgTest {
         // Sequenz-USAGE wurde uebersprungen: keine weiteren Privilegien.
         assertThat(reader.getOwnedElement()).hasSize(5);
     }
+
+    /**
+     * A user, a role that may log in, holds a privilege of its own beside its membership in a role; it is read as a
+     * database user that owns both.
+     */
+    @Test
+    void aUserHoldsAPrivilegeOfItsOwnAndARole() throws Exception {
+        try (Statement s = connection.createStatement()) {
+            s.execute("CREATE SCHEMA \"user_rt\"");
+            s.execute("CREATE TABLE \"user_rt\".\"ORDERS\" (\"ID\" integer PRIMARY KEY)");
+            s.execute("CREATE ROLE \"user_rt_reader\" NOLOGIN");
+            s.execute("CREATE USER \"user_rt_alice\"");
+            s.execute("GRANT SELECT ON \"user_rt\".\"ORDERS\" TO \"user_rt_reader\"");
+            s.execute("GRANT UPDATE ON \"user_rt\".\"ORDERS\" TO \"user_rt_alice\"");
+            s.execute("GRANT \"user_rt_reader\" TO \"user_rt_alice\"");
+        }
+
+        MetaInfo info = DB_SERVICE.createMetaInfo(connection, new PostgreSqlMetadataProvider());
+        Catalog catalog = new CwmLoaderImpl(List.of(new PrivilegeLoaderImpl())).load(info, JdbcToCwmConfig.defaults());
+
+        ResponsibleParty alice = CatalogParties.of(catalog).stream().filter(p -> "user_rt_alice".equals(p.getName()))
+                .findFirst().orElseThrow();
+        assertThat(PrivilegeStereotypes.isDatabaseUser(alice)).as("a role that may log in is a user").isTrue();
+        assertThat(alice.getOwnedElement()).filteredOn(TablePrivilege.class::isInstance)
+                .map(TablePrivilege.class::cast).singleElement().satisfies(p -> {
+                    assertThat(p.getAction()).isEqualTo(TablePrivilegeAction.UPDATE);
+                    assertThat(p.getTable().getName()).isEqualTo("ORDERS");
+                });
+        assertThat(alice.getOwnedElement()).filteredOn(RolePrivilege.class::isInstance)
+                .map(RolePrivilege.class::cast).singleElement()
+                .satisfies(m -> assertThat(m.getRole().getName()).isEqualTo("user_rt_reader"));
+        assertThat(PrivilegeModelValidator.checkAll(List.of(alice))).as("the findings of alice's privileges")
+                .isEmpty();
+    }
 }

@@ -30,6 +30,7 @@ import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.Privile
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.ProcedurePrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.RolePrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePrivilege;
+import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util.PrivilegeStereotypes;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.CwmSchemaMapper;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.DdlSettings;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.DdlStatement;
@@ -100,7 +101,7 @@ public final class PrivilegeSqlGeneratorImpl implements PrivilegeSqlGenerator {
     @Override
     public List<DdlStatement> grantStatements(List<? extends Privilege> privileges) {
         List<DdlStatement> out = new ArrayList<>();
-        for (Privilege privilege : sorted(privileges)) {
+        for (Privilege privilege : written(privileges, Unwritables.forCreate(settings))) {
             out.add(new DdlStatement(privilege, grantStatement(privilege)));
         }
         return List.copyOf(out);
@@ -108,7 +109,7 @@ public final class PrivilegeSqlGeneratorImpl implements PrivilegeSqlGenerator {
 
     @Override
     public List<DdlStatement> revokeStatements(List<? extends Privilege> privileges) {
-        List<Privilege> ordered = sorted(privileges);
+        List<Privilege> ordered = written(privileges, Unwritables.forDrop(settings));
         List<DdlStatement> out = new ArrayList<>();
         for (int i = ordered.size() - 1; i >= 0; i--) {
             out.add(new DdlStatement(ordered.get(i), revokeStatement(ordered.get(i))));
@@ -203,7 +204,31 @@ public final class PrivilegeSqlGeneratorImpl implements PrivilegeSqlGenerator {
         return false;
     }
 
-    /** Sortierte Spalteneinschraenkung; leer = ganze Tabelle. */
+    /**
+     * The privileges the dialect writes, in their order. A membership that names a user
+     * ({@code databaseUser}) where the dialect grants roles only ({@code supportsUserAsRole} is false)
+     * is a case the dialect cannot write, and the run ends with them ({@link Unwritables#finish()}).
+     */
+    private List<Privilege> written(List<? extends Privilege> privileges, Unwritables found) {
+        List<Privilege> ordered = sorted(privileges);
+        if (dialect.ddlGenerator().supportsUserAsRole()) {
+            return ordered;
+        }
+        List<Privilege> kept = new ArrayList<>();
+        for (Privilege privilege : ordered) {
+            if (privilege instanceof RolePrivilege membership && membership.getRole() != null
+                    && PrivilegeStereotypes.isDatabaseUser(membership.getRole())) {
+                found.add(new Unwritable(dialect.name(), "membership of " + granteeName(membership) + " in "
+                        + membership.getRole().getName(), "a user granted like a role", "left out"));
+            } else {
+                kept.add(privilege);
+            }
+        }
+        found.finish();
+        return kept;
+    }
+
+    /** The columns a privilege is restricted to, sorted; none for the whole table. */
     private static List<String> columnNames(TablePrivilege privilege) {
         return privilege.getColumn().stream()
                 .map(c -> String.valueOf(c.getName())).sorted().toList();

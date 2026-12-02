@@ -25,6 +25,7 @@ import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.JdbcToCwmConfig;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.internal.CwmLoaderImpl;
 import org.eclipse.daanse.cwm.resource.relational.load.privilege.internal.PrivilegeLoaderImpl;
 import org.eclipse.daanse.sql.jdbc.api.MetadataProvider;
+import org.eclipse.daanse.sql.jdbc.api.MetadataScopeException;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
 import org.eclipse.daanse.sql.jdbc.impl.DatabaseServiceImpl;
 import org.eclipse.daanse.sql.jdbc.metadata.MetadataProviders;
@@ -93,14 +94,37 @@ public final class CwmJdbcImport {
      * schemas does not reach them, {@code is:role} does. How many privileges a database reports
      * depends on its metadata provider.
      *
+     * <p>
+     * The database is read in the scope of the configuration, {@link JdbcToCwmConfig#scope()}: the
+     * whole database ({@code DATABASE}) or what the connected user may see ({@code USER}). A
+     * connection that may not read the whole database, asked for it, is read as its user sees the
+     * database, as a whole; with {@link JdbcToCwmConfig#strictScope()} the read fails instead,
+     * before anything is read. The catalog says the scope it was read in, as the tagged value
+     * {@code RelationalNames.SCOPE_TAG}, and the scope asked for where the two differ, as
+     * {@code RelationalNames.REQUESTED_SCOPE_TAG}. A database without a metadata provider is read
+     * through the JDBC metadata, as far as its driver shows them to the user, and its catalog says
+     * {@code DATABASE}.
+     * </p>
+     *
+     * <pre>{@code
+     * Catalog all = CwmJdbcImport.load(connection, JdbcToCwmConfig.defaults().withCatalogName("shop")
+     *         .withScope(MetadataScope.DATABASE).withStrictScope(true));
+     * Catalog mine = CwmJdbcImport.load(connection, JdbcToCwmConfig.defaults().withCatalogName("shop")
+     *         .withScope(MetadataScope.USER));
+     * }</pre>
+     *
      * @throws UnmatchedRulesException when an include rule matches nothing in the database
+     * @throws MetadataScopeException  when the configuration is strict and the connection may not read
+     *                                 in its scope; it names the right the connection lacks
      */
     public static Catalog load(Connection connection, JdbcToCwmConfig config) throws SQLException {
+        JdbcToCwmConfig settings = config == null ? JdbcToCwmConfig.defaults() : config;
         DatabaseServiceImpl service = new DatabaseServiceImpl();
-        Optional<MetadataProvider> provider = MetadataProviders.forConnection(connection);
-        MetaInfo info = provider.isPresent() ? service.createMetaInfo(connection, provider.get())
+        Optional<MetadataProvider> provider = MetadataProviders.forConnection(connection, settings.scope());
+        MetaInfo info = provider.isPresent()
+                ? service.createMetaInfo(connection, provider.get(), settings.strictScope())
                 : service.createMetaInfo(connection);
-        return new CwmLoaderImpl(List.of(new PrivilegeLoaderImpl())).load(info, config);
+        return new CwmLoaderImpl(List.of(new PrivilegeLoaderImpl())).load(info, settings);
     }
 
     /**

@@ -44,6 +44,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Schemas;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Tables;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.JdbcToCwmConfig;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.internal.CwmLoaderImpl;
+import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
 import org.eclipse.daanse.sql.jdbc.api.schema.ImportedKey;
 import org.eclipse.daanse.sql.jdbc.record.schema.ImportedKeyRecord;
 import org.eclipse.daanse.sql.model.schema.ColumnReference;
@@ -288,6 +289,66 @@ class CwmLoaderSnapshotTest {
         assertThat(mv.getFeature()).extracting(ModelElement::getName).containsExactly("id");
         assertThat(Schemas.tables(all)).extracting(Table::getName).containsExactly("customer");
         assertThat(withoutViews.getOwnedElement()).extracting(ModelElement::getName).containsExactly("customer");
+    }
+
+    // --- the scope the catalog was read in -------------------------------------------------------
+
+    @Test
+    void aCatalogSaysItHoldsTheWholeDatabase() {
+        Catalog catalog = load(shop());
+
+        assertThat(TaggedValues.value(catalog, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_DATABASE);
+        assertThat(TaggedValues.find(catalog, RelationalNames.REQUESTED_SCOPE_TAG)).isEmpty();
+    }
+
+    @Test
+    void aCatalogAskedForWhatTheUserMaySeeSaysSo() {
+        Catalog catalog = load(shop().scopes(MetadataScope.USER, MetadataScope.USER));
+
+        assertThat(TaggedValues.value(catalog, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_USER);
+        assertThat(TaggedValues.find(catalog, RelationalNames.REQUESTED_SCOPE_TAG)).isEmpty();
+    }
+
+    /**
+     * A connection that may not read the whole database, asked for it, is read as the user sees the
+     * database: the catalog says both, the scope it was read in and the one it was asked for.
+     */
+    @Test
+    void aCatalogReadInAnotherScopeThanAskedForSaysBoth() {
+        Catalog catalog = load(shop().scopes(MetadataScope.DATABASE, MetadataScope.USER));
+
+        assertThat(TaggedValues.value(catalog, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_USER);
+        assertThat(TaggedValues.value(catalog, RelationalNames.REQUESTED_SCOPE_TAG))
+                .contains(RelationalNames.SCOPE_DATABASE);
+    }
+
+    @Test
+    void theScopeStaysWithTheCatalogCutToASelection() {
+        Catalog catalog = load(shop().scopes(MetadataScope.DATABASE, MetadataScope.USER), "schema:sales",
+                "!is:index");
+
+        assertThat(TaggedValues.value(catalog, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_USER);
+        assertThat(TaggedValues.value(catalog, RelationalNames.REQUESTED_SCOPE_TAG))
+                .contains(RelationalNames.SCOPE_DATABASE);
+    }
+
+    @Test
+    void aConfigurationReadsTheWholeDatabaseAndFallsBackUnlessToldOtherwise() {
+        JdbcToCwmConfig defaults = JdbcToCwmConfig.defaults();
+
+        assertThat(defaults.scope()).isEqualTo(MetadataScope.DATABASE);
+        assertThat(defaults.strictScope()).isFalse();
+        assertThat(defaults.withScope(MetadataScope.USER).withStrictScope(true)).satisfies(config -> {
+            assertThat(config.scope()).isEqualTo(MetadataScope.USER);
+            assertThat(config.strictScope()).isTrue();
+            assertThat(config.withCatalogName("shop").withSelection(selection("schema:sales"))
+                    .withCommentType("COMMENT")).extracting(JdbcToCwmConfig::scope, JdbcToCwmConfig::strictScope)
+                    .containsExactly(MetadataScope.USER, true);
+        });
+        assertThat(new JdbcToCwmConfig("shop", Selection.all(), Descriptions.JDBC_REMARKS))
+                .isEqualTo(defaults.withCatalogName("shop"));
+        assertThatThrownBy(() -> defaults.withScope(null)).isInstanceOf(NullPointerException.class)
+                .hasMessage("scope");
     }
 
     // --- what the selection reads ---------------------------------------------------------------

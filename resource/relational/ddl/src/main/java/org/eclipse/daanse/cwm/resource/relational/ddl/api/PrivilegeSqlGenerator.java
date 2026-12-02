@@ -36,10 +36,22 @@ import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.Privile
  */
 public interface PrivilegeSqlGenerator {
 
-    /** Ordered {@code GRANT}s for {@code privileges} (deterministically sorted). */
+    /**
+     * Ordered {@code GRANT}s for {@code privileges} (deterministically sorted). A membership that names
+     * a user ({@code databaseUser}) is written where the dialect grants a user like a role
+     * ({@code supportsUserAsRole()}); elsewhere it is a case the dialect cannot write: no statement,
+     * and the log names it.
+     *
+     * @throws UnwritableException where the settings are strict ({@link DdlSettings#strict()}) and a
+     *                             membership names a user the dialect cannot grant, naming each
+     */
     List<DdlStatement> grantStatements(List<? extends Privilege> privileges);
 
-    /** Reverse of {@link #grantStatements(List)} — ordered {@code REVOKE}s. */
+    /**
+     * Reverse of {@link #grantStatements(List)} — ordered {@code REVOKE}s.
+     *
+     * @throws UnwritableException as {@link #grantStatements(List)}
+     */
     List<DdlStatement> revokeStatements(List<? extends Privilege> privileges);
 
     /** The {@code GRANT} for a single privilege. */

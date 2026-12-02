@@ -33,6 +33,12 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Stereotypes;
  * </p>
  *
  * <p>
+ * A user and a role hold privileges alike: each owns its own, and a user that
+ * is a member of a role holds the role's privileges besides. A party is a user
+ * or a role, not both.
+ * </p>
+ *
+ * <p>
  * The questions here go through {@link Stereotypes}. In the Ecore mapping the
  * party does not refer to its stereotype (that association end is hidden), so
  * the answer is found by a lookup of what refers to the party: the party and
@@ -46,7 +52,7 @@ public final class PrivilegeStereotypes {
     /** Stereotype name for roles (can be created with CREATE ROLE). */
     public static final String DATABASE_ROLE = "databaseRole";
 
-    /** Stereotype name for users that log in (not provisioned: there are no credentials). */
+    /** Stereotype name for users that log in (created without credentials where the dialect has users). */
     public static final String DATABASE_USER = "databaseUser";
 
     /** {@code Stereotype.baseClass} of both markers. */

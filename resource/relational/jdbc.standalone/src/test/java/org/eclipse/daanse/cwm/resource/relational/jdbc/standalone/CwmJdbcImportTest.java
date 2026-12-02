@@ -22,6 +22,7 @@ import java.util.List;
 import org.eclipse.daanse.cwm.emf.standalone.impl.CwmPackages;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.ElementRule;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.TaggedValues;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.UnmatchedRulesException;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePrivilege;
@@ -30,10 +31,12 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Catalogs;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ColumnSets;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalNames;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Schemas;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.JdbcToCwmConfig;
 import org.eclipse.daanse.jdbc.datasource.testkit.api.ActiveDatabase;
 import org.eclipse.daanse.jdbc.datasource.testkit.postgresql.PostgresDatabaseProvider;
+import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -179,6 +182,29 @@ class CwmJdbcImportTest {
                     .isInstanceOfSatisfying(UnmatchedRulesException.class, e -> assertThat(e.rules())
                             .extracting(ElementRule::describe).containsExactly("schema:shop"))
                     .hasMessage("This rule matches nothing in shop: schema:shop");
+        }
+    }
+
+    /**
+     * The metadata provider of H2 reads its catalog one way only, as the whole database: asked for
+     * either scope, strict or not, the catalog names that one.
+     */
+    @Test
+    void aDatabaseReadOneWayOnlyIsReadSoInEitherScopeAndSaysSo() throws Exception {
+        String url = "jdbc:h2:mem:scope;DB_CLOSE_DELAY=-1";
+        try (Connection c = Connections.connect(url, "sa", "", null, getClass().getClassLoader());
+                Statement s = c.createStatement()) {
+            s.execute("CREATE SCHEMA SHOP");
+            s.execute("CREATE TABLE SHOP.ITEM (ID BIGINT PRIMARY KEY)");
+
+            Catalog whole = CwmJdbcImport.load(c, config("schema:SHOP").withStrictScope(true));
+            Catalog mine = CwmJdbcImport.load(c, config("schema:SHOP").withScope(MetadataScope.USER));
+
+            assertThat(TaggedValues.value(whole, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_DATABASE);
+            assertThat(TaggedValues.value(mine, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_DATABASE);
+            assertThat(TaggedValues.find(mine, RelationalNames.REQUESTED_SCOPE_TAG)).isEmpty();
+            assertThat(Schemas.tables(Catalogs.schemas(mine).get(0))).extracting(Table::getName)
+                    .containsExactly("ITEM");
         }
     }
 

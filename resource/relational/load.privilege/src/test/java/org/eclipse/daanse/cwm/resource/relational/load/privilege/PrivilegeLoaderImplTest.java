@@ -141,7 +141,11 @@ class PrivilegeLoaderImplTest {
                 .filter(p -> "mystery".equals(p.getName())).findFirst().orElseThrow();
         assertThat(PrivilegeStereotypes.isDatabaseRole(mystery)).isFalse();
         assertThat(PrivilegeStereotypes.databaseUsers(loaded)).doesNotContain(mystery);
-        assertThat(mystery.getResponsibility()).isEqualTo(PrivilegeLoaderImpl.RESPONSIBILITY_DATABASE_ROLE);
+        assertThat(mystery.getResponsibility()).isEqualTo(PrivilegeLoaderImpl.RESPONSIBILITY_DATABASE_PRINCIPAL);
+        ResponsibleParty readonly = parties.stream()
+                .filter(p -> "readonly".equals(p.getName())).findFirst().orElseThrow();
+        assertThat(readonly.getResponsibility()).as("a party only the rows name")
+                .isEqualTo(PrivilegeLoaderImpl.RESPONSIBILITY_DATABASE_PRINCIPAL);
 
         // app_reader: SELECT + INSERT auf der Tabelle, UPDATE (email, name) als
         // Spalteneinschraenkung, EXECUTE auf der Funktion, Mitgliedschaft in readonly.
@@ -188,6 +192,40 @@ class PrivilegeLoaderImplTest {
         assertThat(aliceParty.getOwnedElement()).isEmpty();
 
         assertThat(PrivilegeModelValidator.validateAll(parties)).isEmpty();
+    }
+
+    /**
+     * A user holds privileges as a role does: one of its own, granted to it directly, and a membership in a role,
+     * whose privileges it holds besides.
+     */
+    @Test
+    void aUserHoldsAPrivilegeOfItsOwnAndARole() {
+        Catalog catalog = cwmCatalog();
+        List<org.eclipse.daanse.sql.jdbc.api.schema.TablePrivilege> tablePrivileges = List.of(
+                new TablePrivilegeRecord(CUSTOMERS, Optional.empty(), "app_reader", "SELECT", Optional.empty()),
+                new TablePrivilegeRecord(CUSTOMERS, Optional.empty(), "alice", "UPDATE", Optional.of("NO")));
+        List<RoleMembership> memberships = List.of(
+                new RoleMembershipRecord("alice", "app_reader", Optional.empty(), Optional.of("NO")));
+        List<DatabasePrincipal> principals = List.of(
+                new DatabasePrincipalRecord("app_reader", DatabasePrincipal.KIND_ROLE),
+                new DatabasePrincipalRecord("alice", DatabasePrincipal.KIND_USER));
+
+        List<ResponsibleParty> parties = load(metaInfo(tablePrivileges, List.of(), List.of(), memberships, principals),
+                catalog);
+
+        ResponsibleParty alice = parties.stream().filter(p -> "alice".equals(p.getName())).findFirst().orElseThrow();
+        assertThat(PrivilegeStereotypes.isDatabaseUser(alice)).as("alice is a user").isTrue();
+        assertThat(alice.getOwnedElement()).as("what alice holds").hasSize(2);
+        assertThat(alice.getOwnedElement()).filteredOn(TablePrivilege.class::isInstance)
+                .map(TablePrivilege.class::cast).singleElement().satisfies(p -> {
+                    assertThat(p.getAction()).isEqualTo(TablePrivilegeAction.UPDATE);
+                    assertThat(p.getTable().getName()).isEqualTo("customers");
+                    assertThat(p.getGrantable()).isFalse();
+                });
+        assertThat(alice.getOwnedElement()).filteredOn(RolePrivilege.class::isInstance)
+                .map(RolePrivilege.class::cast).singleElement()
+                .satisfies(m -> assertThat(m.getRole().getName()).isEqualTo("app_reader"));
+        assertThat(PrivilegeModelValidator.checkAll(List.of(catalog))).as("the findings").isEmpty();
     }
 
     @Test

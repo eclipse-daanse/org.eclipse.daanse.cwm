@@ -464,7 +464,7 @@ public final class PrivilegeLoaderImpl implements PrivilegeLoader {
             ResponsibleParty party = BF.createResponsibleParty();
             party.setName(name);
             party.setResponsibility("PUBLIC".equalsIgnoreCase(name) ? RESPONSIBILITY_PUBLIC
-                    : RESPONSIBILITY_DATABASE_ROLE);
+                    : RESPONSIBILITY_DATABASE_PRINCIPAL);
             catalog.getOwnedElement().add(party);
             return party;
         }

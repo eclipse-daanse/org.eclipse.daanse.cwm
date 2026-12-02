@@ -66,7 +66,7 @@ import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePr
  *   shop_reader                     role: SELECT on customer, orders, order_log and stock.product
  *   shop_writer                     role: INSERT on orders, UPDATE (qty) on orders, EXECUTE p_archive,
  *                                   member of shop_reader
- *   alice                           user: member of shop_writer
+ *   alice                           user: SELECT on customer, member of shop_writer
  * </pre>
  */
 final class ShopWithGrants {
@@ -110,6 +110,7 @@ final class ShopWithGrants {
     final ResponsibleParty writer = party("shop_writer", databaseRole);
     final ResponsibleParty alice = party("alice", databaseUser);
     final TablePrivilege updateQty;
+    final TablePrivilege aliceSelectsCustomers;
 
     ShopWithGrants() {
         UniqueConstraints.create(customer, "uq_customer_email", email);
@@ -144,6 +145,7 @@ final class ShopWithGrants {
         execute.setProcedure(archive);
         writer.getOwnedElement().add(execute);
         member(writer, reader);
+        aliceSelectsCustomers = grant(alice, TablePrivilegeAction.SELECT, customer);
         member(alice, writer);
     }
 

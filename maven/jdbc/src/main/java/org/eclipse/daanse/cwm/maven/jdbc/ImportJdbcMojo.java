@@ -23,10 +23,14 @@ import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.eclipse.daanse.cwm.emf.standalone.impl.CwmPackages;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.TaggedValues;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.UnmatchedRulesException;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalNames;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.JdbcToCwmConfig;
 import org.eclipse.daanse.cwm.resource.relational.jdbc.standalone.CwmJdbcImport;
+import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
+import org.eclipse.daanse.sql.jdbc.api.MetadataScopeException;
 
 /**
  * Reads the structure of a live database over JDBC and writes it as a CWM relational catalog
@@ -59,6 +63,24 @@ public class ImportJdbcMojo extends AbstractJdbcMojo {
     @Parameter(property = "cwm-jdbc.selection")
     private List<String> selection;
 
+    /**
+     * From whose point of view the database is read: {@code database}, the whole database, every
+     * schema, object, role, membership and grant, which some databases allow only with a right
+     * (Oracle {@code SELECT_CATALOG_ROLE}); or {@code user}, what the connected user may see. A
+     * connection that may not read the whole database is read as its user sees it, unless
+     * {@link #strictScope}. The catalog says the scope it was read in in its tagged value
+     * {@code daanse.jdbc.scope}.
+     */
+    @Parameter(property = "cwm-jdbc.scope", defaultValue = "database")
+    private String scope;
+
+    /**
+     * Fail the goal, before anything is read, where the connection may not read in {@link #scope},
+     * naming the right it lacks, instead of reading what its user may see.
+     */
+    @Parameter(property = "cwm-jdbc.strictScope", defaultValue = "false")
+    private boolean strictScope;
+
     /** Where the XMI is written. */
     @Parameter(property = "cwm-jdbc.outputDirectory", defaultValue = "${project.build.directory}/generated-cwm")
     private File outputDirectory;
@@ -75,11 +97,13 @@ public class ImportJdbcMojo extends AbstractJdbcMojo {
     protected void run() throws MojoExecutionException, MojoFailureException {
         Login login = login();
         JdbcToCwmConfig config = JdbcToCwmConfig.defaults().withCatalogName(catalogName)
-                .withSelection(rules(selection));
+                .withSelection(rules(selection)).withScope(scope(scope)).withStrictScope(strictScope);
         Catalog catalog;
         try (URLClassLoader driverLoader = driverLoader()) {
             catalog = CwmJdbcImport.load(url, login.user(), login.password(), driverClass, driverLoader, config);
         } catch (UnmatchedRulesException e) {
+            throw new MojoFailureException("cwm-jdbc: reading " + url + ": " + e.getMessage(), e);
+        } catch (MetadataScopeException e) {
             throw new MojoFailureException("cwm-jdbc: reading " + url + ": " + e.getMessage(), e);
         } catch (SQLException e) {
             throw new MojoExecutionException("cwm-jdbc: cannot read " + url + ": " + e.getMessage(), e);
@@ -93,11 +117,26 @@ public class ImportJdbcMojo extends AbstractJdbcMojo {
         } catch (RuntimeException e) {
             throw new MojoExecutionException("cwm-jdbc: cannot write " + file + ": " + e.getMessage(), e);
         }
-        getLog().info("cwm-jdbc: wrote catalog " + catalog.getName() + " of " + url + " to " + file);
+        String read = TaggedValues.value(catalog, RelationalNames.SCOPE_TAG).orElse("?");
+        String asked = TaggedValues.value(catalog, RelationalNames.REQUESTED_SCOPE_TAG)
+                .map(requested -> ", asked for " + requested).orElse("");
+        getLog().info("cwm-jdbc: wrote catalog " + catalog.getName() + " of " + url + " (scope " + read + asked
+                + ") to " + file);
         if (attachResource && project != null) {
             Resource resource = new Resource();
             resource.setDirectory(outputDirectory.getAbsolutePath());
             project.addResource(resource);
         }
+    }
+
+    /** The scope {@code value} names, {@code database} or {@code user} in any case. */
+    private static MetadataScope scope(String value) throws MojoFailureException {
+        String name = value == null || value.isBlank() ? "database" : value.trim();
+        for (MetadataScope known : MetadataScope.values()) {
+            if (known.name().equalsIgnoreCase(name)) {
+                return known;
+            }
+        }
+        throw new MojoFailureException("cwm-jdbc: scope '" + value + "' is neither database nor user");
     }
 }
