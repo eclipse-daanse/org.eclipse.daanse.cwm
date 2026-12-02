@@ -131,9 +131,8 @@ example [`jdbc.load`](../../../examples/jdbc.load/README.md).
 
 `CwmJdbcImportTest` connects through a class loader, loads by URL and from a `DataSource`, reads the
 roles and privileges as the rules select them (PostgreSQL in a container), fails on an include
-rule that matches nothing, and reads H2 strictly in `DATABASE` and in `USER`: H2 reads its catalog
-one way only, so both catalogs are tagged `DATABASE`. `CwmJdbcExportTest` writes into H2 and
-DuckDB in the process, again and
+rule that matches nothing, and reads H2 strictly in `DATABASE` and in `USER`, each catalog tagged
+with its scope. `CwmJdbcExportTest` writes into H2 and DuckDB in the process, again and
 again with `dropFirst`, reads back with `readBack()` and compares with `CatalogDiffer` under
 `Tolerance.roundTrip`: no differences; read back by the rules alone, H2's own schemas come too,
 while `readBack()` reads the written schemas and shows a table added there; DuckDB gets one schema

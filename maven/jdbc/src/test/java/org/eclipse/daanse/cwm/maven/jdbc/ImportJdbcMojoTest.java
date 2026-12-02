@@ -122,9 +122,8 @@ class ImportJdbcMojoTest {
                 .hasMessageContaining("Unknown selector 'schemas'").hasMessageContaining("schema, stereotype");
     }
 
-    /** H2 reads its catalog one way only, as the whole database, whichever scope is asked for. */
     @Test
-    void aScopeIsTakenInAnyCaseAndAnUnknownScopeFailsTheGoal(@TempDir Path out) throws Exception {
+    void theScopeIsReadAsConfiguredAndAnUnknownScopeFailsTheGoal(@TempDir Path out) throws Exception {
         ImportJdbcMojo mojo = mojo(out);
         set(mojo, "user", "sa");
         set(mojo, "password", "");
@@ -138,7 +137,7 @@ class ImportJdbcMojoTest {
         CwmPackages.registerKnown();
         Catalog catalog = (Catalog) CwmPackages.load(CwmPackages.newResourceSet(), out.resolve("shop.xmi"))
                 .getContents().get(0);
-        assertThat(TaggedValues.value(catalog, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_DATABASE);
+        assertThat(TaggedValues.value(catalog, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_USER);
         assertThat(TaggedValues.find(catalog, RelationalNames.REQUESTED_SCOPE_TAG)).isEmpty();
         assertThat(catalog.getOwnedElement()).isNotEmpty();
 

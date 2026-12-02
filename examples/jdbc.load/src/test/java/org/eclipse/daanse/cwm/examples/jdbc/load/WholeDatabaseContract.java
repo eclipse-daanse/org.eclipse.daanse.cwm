@@ -87,7 +87,8 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <p>
  * The expected lines are written in lower case and compared with the inventory in lower case: Oracle
- * keeps an unquoted name in upper case, PostgreSQL in lower case.
+ * keeps an unquoted name in upper case, PostgreSQL in lower case, the others as written; SQL Server
+ * writes a parameter with {@code @}, which the comparison leaves out as well.
  * </p>
  */
 @TestInstance(Lifecycle.PER_CLASS)
@@ -316,6 +317,12 @@ abstract class WholeDatabaseContract {
         }
     }
 
+    static List<String> concat(List<String> lines, String... more) {
+        List<String> all = new ArrayList<>(lines);
+        all.addAll(Arrays.asList(more));
+        return all;
+    }
+
     /** What a catalog is expected to hold, kind by kind, in lower case. */
     static final class Expected {
 
@@ -334,6 +341,13 @@ abstract class WholeDatabaseContract {
                     throw new IllegalArgumentException(kind + " does not hold " + line);
                 }
             }
+            return this;
+        }
+
+        Expected moveAll(String from, String to) {
+            List<String> lines = kinds.computeIfAbsent(from, k -> new ArrayList<>());
+            add(to, lines.toArray(String[]::new));
+            lines.clear();
             return this;
         }
 
@@ -359,7 +373,7 @@ abstract class WholeDatabaseContract {
     private static List<String> lower(List<String> lines) {
         List<String> lower = new ArrayList<>();
         for (String line : lines) {
-            lower.add(line.toLowerCase(Locale.ROOT));
+            lower.add(line.toLowerCase(Locale.ROOT).replace("@", ""));
         }
         return lower;
     }

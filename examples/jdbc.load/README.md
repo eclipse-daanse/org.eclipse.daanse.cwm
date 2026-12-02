@@ -2,10 +2,10 @@
 
 One call reads a database into one CWM catalog: its schemas with their tables, views, columns and
 SQL types, keys, constraints, indexes, triggers, functions and procedures, and its roles and users
-with their privileges. The same code reads Oracle and PostgreSQL, and any other database with a
-JDBC driver: the URL picks the driver, the driver the metadata provider. The call names the scope
-it reads in, the whole database as its administrator sees it, or what the connected user may see.
-Plain Java, no OSGi, no Maven plugin, started from the IDE. From a build, the goal
+with their privileges. The same code reads Oracle, PostgreSQL, SQL Server, MySQL and MariaDB: the
+URL picks the driver, the driver the metadata provider. The call names the scope it reads in, the
+whole database as its administrator sees it, or what the connected user may see. Plain Java, no
+OSGi, no Maven plugin, started from the IDE. From a build, the goal
 [`cwm-jdbc:import`](../../maven/jdbc/README.md) reads a database the same way.
 
 ## The call
@@ -54,6 +54,20 @@ in the two scopes, differ by what one of them holds beyond the other, nothing el
 | --- | --- | --- |
 | Oracle | `SELECT_CATALOG_ROLE or SELECT ANY DICTIONARY` | `CATALOG_READER`, holding `CREATE SESSION` and `SELECT_CATALOG_ROLE` and no right on any object: no DBA |
 | PostgreSQL | nothing: the system catalog shows every user everything | the user of the container; the clerk reads the whole database as well |
+| SQL Server | `VIEW DEFINITION on the database` | `catalog_reader`, a login and user holding `VIEW DEFINITION` and no right on any object |
+| MySQL | `SELECT, SHOW VIEW, TRIGGER ON *.*` | `catalog_reader`, holding `SELECT`, `SHOW VIEW` and `TRIGGER` on every object and no other right: no `root` |
+| MariaDB | `SELECT, SHOW VIEW, TRIGGER, EXECUTE ON *.*` | `catalog_reader`, holding `SELECT`, `SHOW VIEW`, `TRIGGER` and `EXECUTE` on every object and no other right: no `root` |
+
+The requirement of MySQL and MariaDB is written as a DBA grants it:
+`GRANT SELECT, SHOW VIEW, TRIGGER ON *.* TO catalog_reader`. `information_schema` shows a reader
+only the objects it holds a right on, and their definitions only with some: without `SELECT` it
+shows no column, without `SHOW VIEW` no query of a view, without `TRIGGER` no trigger, and on
+MariaDB without `EXECUTE` no column of a view that calls a function. `SELECT` on the grant tables
+of the schema `mysql` alone is not enough: such a reader sees no schema it holds no other right on,
+and is read in `USER`. Unlike the rights on Oracle and SQL Server, these let the reader read every
+row of every table as well, and on MariaDB run every routine; neither database has a right that
+shows the whole structure without them. Which right shows what, and on which versions, says the
+README of the metadata providers in `jdbc/metadata` of the Daanse SQL library.
 
 ### A connection that may not read the whole database
 
@@ -173,6 +187,9 @@ every database and state each difference in the test of the database, with its r
 | --- | --- |
 | Oracle | `ALL_USERS` names every user to every user: the clerk's catalog holds the users `SHOP` and `SHOP_BOSS`, without their memberships, which Oracle shows no one but the member. The owner `SHOP`, which creates the roles, is their member `WITH ADMIN OPTION`; the whole catalog holds these memberships. |
 | PostgreSQL | as the shop above. Every user may read the whole database, so the clerk, asked for `DATABASE`, reads it, strictly or not; there is no fallback. |
+| SQL Server | without `VIEW DEFINITION` a user sees no definition: the clerk's catalog holds the checks without their condition and the trigger without its body, each another one than in the whole catalog, the function and the procedure without their bodies, the view without its query. |
+| MySQL | a role and a user are both accounts: the parties have no stereotype (`otherParties`). The clerk sees no trigger (`information_schema.TRIGGERS` needs the `TRIGGER` privilege), not the query of the view (`SHOW VIEW`), and neither routine nor their two grants: `information_schema.ROUTINES` leaves out a routine whose `EXECUTE` comes through a role granted on that routine alone. |
+| MariaDB | the clerk sees no check (`information_schema` shows a check only to a holder of a right on the whole schema) and no definition: the trigger without its body, another one than in the whole catalog, the function and the procedure without their bodies, the view without its query. |
 
 ## Running it from the IDE
 
@@ -195,8 +212,11 @@ Each test needs Docker or Podman and is skipped without.
 | --- | --- | --- |
 | `OracleLoadTest` | `gvenzl/oracle-free:23-slim-faststart` | `CATALOG_READER` |
 | `PostgreSqlLoadTest` | `postgres:16-alpine` | the user of the container |
+| `SqlServerLoadTest` | `mcr.microsoft.com/mssql/server:2022-latest` | `catalog_reader` |
+| `MySqlLoadTest` | `mysql:lts` | `catalog_reader` |
+| `MariaDbLoadTest` | `mariadb:lts` | `catalog_reader` |
 
-Both run the same tests of `WholeDatabaseContract` on their database:
+All five run the same tests of `WholeDatabaseContract` on their database:
 
 | Test | Checks |
 | --- | --- |

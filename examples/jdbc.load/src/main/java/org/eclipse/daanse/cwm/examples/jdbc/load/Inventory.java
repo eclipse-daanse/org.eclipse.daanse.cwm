@@ -81,7 +81,7 @@ import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util.Pr
  * <p>
  * The roles and the users are the parties ({@code businessinformation::ResponsibleParty}) the
  * catalog owns, told apart by the stereotypes {@code databaseRole} and {@code databaseUser}; a party
- * without either is one whose kind the database does not tell, or {@code PUBLIC}.
+ * without either is one whose kind the database does not tell, as MySQL does not, or {@code PUBLIC}.
  * The privileges are those the parties own: on a table, view or some of their columns, the
  * {@code EXECUTE} on a function or procedure, and the membership in a role. The grantor of a
  * privilege is in the catalog as well; the inventory leaves it out, as it is the user that granted,

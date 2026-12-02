@@ -26,7 +26,8 @@
     reads all of it that a set of rules selects into one CWM catalog — schemas, tables, views,
     columns, keys, unique constraints, checks, foreign keys, indexes, triggers, functions and
     procedures, the roles and users, and their table, column, routine and role privileges. The
-    same call for every database; tests run it on Oracle and PostgreSQL.</description>
+    same call for every database; tests run it on Oracle, PostgreSQL, SQL Server, MySQL and
+    MariaDB.</description>
   <dependencies>
     <!-- database → CWM over JDBC: CwmJdbcImport; brings emf/standalone.impl for the XMI -->
     <dependency>
@@ -51,6 +52,24 @@
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
       <version>42.7.14</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.microsoft.sqlserver</groupId>
+      <artifactId>mssql-jdbc</artifactId>
+      <version>13.6.2.jre11</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.mysql</groupId>
+      <artifactId>mysql-connector-j</artifactId>
+      <version>9.7.0</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mariadb.jdbc</groupId>
+      <artifactId>mariadb-java-client</artifactId>
+      <version>4.0.0</version>
       <scope>runtime</scope>
     </dependency>
     <!-- test: the catalogs of both scopes compared -->
@@ -91,6 +110,18 @@
     <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>postgresql</artifactId>
+      <version>1.21.4</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>mssqlserver</artifactId>
+      <version>1.21.4</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>mariadb</artifactId>
       <version>1.21.4</version>
       <scope>test</scope>
     </dependency>

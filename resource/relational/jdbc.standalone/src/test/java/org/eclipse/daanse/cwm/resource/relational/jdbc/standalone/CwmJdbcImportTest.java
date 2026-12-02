@@ -186,11 +186,11 @@ class CwmJdbcImportTest {
     }
 
     /**
-     * The metadata provider of H2 reads its catalog one way only, as the whole database: asked for
-     * either scope, strict or not, the catalog names that one.
+     * H2 reads its catalog one way only, and every connection may read in the scope it asks for: the
+     * catalog names the scope asked for, strict or not.
      */
     @Test
-    void aDatabaseReadOneWayOnlyIsReadSoInEitherScopeAndSaysSo() throws Exception {
+    void theCatalogIsReadInTheScopeOfTheConfigurationAndSaysSo() throws Exception {
         String url = "jdbc:h2:mem:scope;DB_CLOSE_DELAY=-1";
         try (Connection c = Connections.connect(url, "sa", "", null, getClass().getClassLoader());
                 Statement s = c.createStatement()) {
@@ -201,7 +201,7 @@ class CwmJdbcImportTest {
             Catalog mine = CwmJdbcImport.load(c, config("schema:SHOP").withScope(MetadataScope.USER));
 
             assertThat(TaggedValues.value(whole, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_DATABASE);
-            assertThat(TaggedValues.value(mine, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_DATABASE);
+            assertThat(TaggedValues.value(mine, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_USER);
             assertThat(TaggedValues.find(mine, RelationalNames.REQUESTED_SCOPE_TAG)).isEmpty();
             assertThat(Schemas.tables(Catalogs.schemas(mine).get(0))).extracting(Table::getName)
                     .containsExactly("ITEM");

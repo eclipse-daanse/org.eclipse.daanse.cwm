@@ -65,11 +65,12 @@ public class ImportJdbcMojo extends AbstractJdbcMojo {
 
     /**
      * From whose point of view the database is read: {@code database}, the whole database, every
-     * schema, object, role, membership and grant, which some databases allow only with a right
-     * (Oracle {@code SELECT_CATALOG_ROLE}); or {@code user}, what the connected user may see. A
-     * connection that may not read the whole database is read as its user sees it, unless
-     * {@link #strictScope}. The catalog says the scope it was read in in its tagged value
-     * {@code daanse.jdbc.scope}.
+     * schema, object, role, membership and grant, which most databases allow only with a right
+     * (Oracle {@code SELECT_CATALOG_ROLE}, SQL Server {@code VIEW DEFINITION}, MySQL
+     * {@code SELECT, SHOW VIEW, TRIGGER ON *.*}, MariaDB these and {@code EXECUTE}); or
+     * {@code user}, what the connected user may see. A connection that may not read the whole
+     * database is read as its user sees it, unless {@link #strictScope}. The catalog says the scope
+     * it was read in in its tagged value {@code daanse.jdbc.scope}.
      */
     @Parameter(property = "cwm-jdbc.scope", defaultValue = "database")
     private String scope;

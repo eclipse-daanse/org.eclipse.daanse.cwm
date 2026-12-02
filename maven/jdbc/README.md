@@ -152,7 +152,7 @@ are those of both goals; the settings of the export alone are in
 | --- | --- | --- | --- | --- |
 | `catalogName` | `cwm-jdbc.catalogName` | string | the database's name | Name of the CWM catalog (and of the file). |
 | `selection` | `cwm-jdbc.selection` | list of rules | everything | What is read, one [rule](../README.md#selection-rules) per `<rule>` element (on the command line comma-separated). An include rule that matches nothing fails the goal. |
-| `scope` | `cwm-jdbc.scope` | `database` or `user` | `database` | From whose point of view the database is read: `database`, the whole database, every schema, object, role, membership and grant; `user`, what the connected user may see. Some databases allow the whole only with a right (Oracle `SELECT_CATALOG_ROLE`); a connection without it is read as its user sees it, and the catalog says so (see [What you get](#what-you-get)). Another value fails the goal. |
+| `scope` | `cwm-jdbc.scope` | `database` or `user` | `database` | From whose point of view the database is read: `database`, the whole database, every schema, object, role, membership and grant; `user`, what the connected user may see. Most databases allow the whole only with a right (Oracle `SELECT_CATALOG_ROLE`, SQL Server `VIEW DEFINITION`, MySQL `SELECT, SHOW VIEW, TRIGGER ON *.*`, MariaDB these and `EXECUTE`); a connection without it is read as its user sees it, and the catalog says so (see [What you get](#what-you-get)). Another value fails the goal. |
 | `strictScope` | `cwm-jdbc.strictScope` | boolean | `false` | Fail the goal, before anything is read, where the connection may not read in `scope`, naming the right it lacks, instead of reading what its user may see. |
 
 ### Output
@@ -459,9 +459,8 @@ command line sets them — against an in-memory H2 database with the schemas `SH
 - user and password from a `settings.xml` server and a chosen `fileName`; an unknown `serverId`
   fails;
 - an unreachable database fails, `skip` writes nothing;
-- `scope=user` with `strictScope` and `DATABASE` write a catalog tagged `daanse.jdbc.scope` =
-  `DATABASE`, as H2 reads its catalog one way only; a scope that is neither fails the goal and
-  writes nothing;
+- `scope=user` with `strictScope` writes a catalog tagged `daanse.jdbc.scope` = `USER`, `DATABASE`
+  one tagged `DATABASE`; a scope that is neither fails the goal and writes nothing;
 - `drivers` given as coordinates are handed to Maven's resolver and their jars used; a malformed
   coordinate fails.
 
