@@ -25,8 +25,11 @@
   <name>Daanse CWM Examples (aggregator)</name>
   <description>Plain Java programs that show the CWM tooling end to end, without OSGi and without a
     Maven plugin, started from the IDE: jdbc.roundtrip writes a CWM model held in Java code into
-    PostgreSQL and, a part chosen by rules, into DuckDB, reads it back and compares.</description>
+    PostgreSQL and, a part chosen by rules, into DuckDB, reads it back and compares; jdbc.load reads
+    a database, structure, roles, users and privileges, into one CWM catalog, as a whole or as a
+    user sees it.</description>
   <modules>
     <module>jdbc.roundtrip</module>
+    <module>jdbc.load</module>
   </modules>
 </project>

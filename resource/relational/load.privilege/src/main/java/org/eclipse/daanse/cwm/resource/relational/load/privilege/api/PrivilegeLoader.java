@@ -41,7 +41,7 @@ import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.CatalogPartLoade
  */
 public interface PrivilegeLoader extends CatalogPartLoader {
 
-    /** The human-readable {@code responsibility} of roles (and the default for unknown grantees). */
+    /** The human-readable {@code responsibility} of roles. */
     String RESPONSIBILITY_DATABASE_ROLE = "database role";
 
     /** The human-readable {@code responsibility} of login-capable users. */
@@ -49,4 +49,11 @@ public interface PrivilegeLoader extends CatalogPartLoader {
 
     /** The human-readable {@code responsibility} of the PUBLIC pseudo grantee. */
     String RESPONSIBILITY_PUBLIC = "public";
+
+    /**
+     * The human-readable {@code responsibility} of a party whose kind the database does not tell: a
+     * principal it reports as neither user nor role (MySQL), or a grantee that only the rows of
+     * privileges and memberships name. It may be a user or a role.
+     */
+    String RESPONSIBILITY_DATABASE_PRINCIPAL = "database principal";
 }

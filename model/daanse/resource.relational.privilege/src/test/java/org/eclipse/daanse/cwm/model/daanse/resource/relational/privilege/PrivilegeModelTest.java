@@ -40,13 +40,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Prüft das {@code privilege}-Modell: Konventionen (hidden opposites,
- * {@code Property.oppositeRoleName}-Paare), den Grantee als
- * {@code businessinformation::ResponsibleParty} (direkt, ohne eigene Rollenklasse und ohne
- * eigenen Wurzelcontainer — die Parties liegen per {@code ownedElement} in einem
- * {@code core::Package} oder im Catalog), den XMI-Rundlauf als Side-Car neben einer
- * Katalog-Resource, die Rückwärtsnavigation über {@code InverseReferences} und den
- * programmatischen Validator.
+ * Checks the {@code privilege} model: its conventions (hidden opposites, pairs of
+ * {@code Property.oppositeRoleName}), the grantee as a {@code businessinformation::ResponsibleParty}
+ * (itself, without a class of its own for roles and without a root container: the parties stand as
+ * {@code ownedElement} in a {@code core::Package} or in the catalog), the XMI round trip as a side car
+ * beside a catalog resource, the way back over {@code InverseReferences} and the validator.
  */
 class PrivilegeModelTest {
 
@@ -56,12 +54,12 @@ class PrivilegeModelTest {
     private static final BusinessinformationFactory BF = BusinessinformationFactory.eINSTANCE;
 
     // ------------------------------------------------------------------
-    // Konventionen
+    // Conventions
     // ------------------------------------------------------------------
 
     @Test
     void packageDeclaresHiddenOppositesAndRoleNamePairs() throws Exception {
-        // Gegen die eingecheckte .ecore pruefen, nicht gegen den generierten Code.
+        // Checked against the .ecore in the repository, not against the generated code.
         ResourceSet rs = new ResourceSetImpl();
         rs.getResourceFactoryRegistry().getExtensionToFactoryMap().put("ecore", new XMIResourceFactoryImpl());
         File ecore = new File(System.getProperty("user.dir"), "model/privilege.ecore");
@@ -77,12 +75,12 @@ class PrivilegeModelTest {
                 continue;
             }
             for (EReference ref : eClass.getEReferences()) {
-                assertThat(ref.isContainment()).as("%s.%s darf kein Containment sein", eClass.getName(),
+                assertThat(ref.isContainment()).as("%s.%s is no containment", eClass.getName(),
                         ref.getName()).isFalse();
-                assertThat(ref.getEOpposite()).as("%s.%s darf kein eOpposite haben", eClass.getName(),
+                assertThat(ref.getEOpposite()).as("%s.%s has no eOpposite", eClass.getName(),
                         ref.getName()).isNull();
                 EAnnotation emof = ref.getEAnnotation(EMOF);
-                assertThat(emof).as("%s.%s braucht Property.oppositeRoleName", eClass.getName(), ref.getName())
+                assertThat(emof).as("%s.%s has Property.oppositeRoleName", eClass.getName(), ref.getName())
                         .isNotNull();
                 String roleName = emof.getDetails().get("Property.oppositeRoleName");
                 assertThat(roleName).isNotBlank();
@@ -95,8 +93,8 @@ class PrivilegeModelTest {
 
     @Test
     void granteeIsAPlainResponsibleParty() {
-        // Kein eigener Rollentyp und kein Wurzelcontainer: der Grantee ist direkt die
-        // CWM ResponsibleParty, die als Namespace ihre Privilegien besitzt.
+        // No class of its own for roles and no root container: the grantee is the CWM
+        // ResponsibleParty itself, which owns its privileges as a namespace.
         ResponsibleParty grantee = responsibleParty("app_reader");
         TablePrivilege privilege = PF.createTablePrivilege();
         privilege.setAction(TablePrivilegeAction.SELECT);
@@ -107,12 +105,12 @@ class PrivilegeModelTest {
     }
 
     // ------------------------------------------------------------------
-    // Rundlauf + Rückwärtsnavigation
+    // Round trip and the way back
     // ------------------------------------------------------------------
 
     @Test
     void miniModelRoundTripsAndBackNavigates(@TempDir Path tmp) throws Exception {
-        // Katalogseite: HR.EMPLOYEE (Tabelle) + HR.FN_ANSWER (Funktion).
+        // The catalog: HR.EMPLOYEE (a table) and HR.FN_ANSWER (a function).
         Catalog catalog = RF.createCatalog();
         catalog.setName("HR_DB");
         Schema schema = RF.createSchema();
@@ -129,8 +127,8 @@ class PrivilegeModelTest {
         fnAnswer.setName("FN_ANSWER");
         schema.getOwnedElement().add(fnAnswer);
 
-        // Privilegienseite ohne eigenen Wurzelcontainer: die Parties liegen per
-        // ownedElement in einem gewoehnlichen core::Package (alternativ: im Catalog).
+        // The privileges without a root container of their own: the parties stand as
+        // ownedElement in a plain core::Package (or in the catalog).
         org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package container =
                 CoreFactory.eINSTANCE.createPackage();
         container.setName("HR_DB privileges");
@@ -150,13 +148,13 @@ class PrivilegeModelTest {
         select.setGrantor(admin);
         readonly.getOwnedElement().add(select);
 
-        // Aktion implizit EXECUTE — die Klasse ist die Aktion.
+        // The action is EXECUTE: the class is the action.
         ProcedurePrivilege execute = PF.createProcedurePrivilege();
         execute.setName("EXECUTE ON HR.FN_ANSWER");
         execute.setProcedure(fnAnswer);
         readonly.getOwnedElement().add(execute);
 
-        // Spalteneingeschraenktes Privileg: GRANT UPDATE (EMAIL) ON HR.EMPLOYEE.
+        // A privilege restricted to a column: GRANT UPDATE (EMAIL) ON HR.EMPLOYEE.
         TablePrivilege updateEmail = PF.createTablePrivilege();
         updateEmail.setName("UPDATE (EMAIL) ON HR.EMPLOYEE");
         updateEmail.setAction(TablePrivilegeAction.UPDATE);
@@ -164,7 +162,7 @@ class PrivilegeModelTest {
         updateEmail.getColumn().add(email);
         readonly.getOwnedElement().add(updateEmail);
 
-        // Rollenmitgliedschaft wie die anderen Grants: GRANT readonly TO reporting.
+        // A membership, like the other grants: GRANT readonly TO reporting.
         RolePrivilege membership = PF.createRolePrivilege();
         membership.setName("MEMBER OF readonly");
         membership.setRole(readonly);
@@ -173,7 +171,7 @@ class PrivilegeModelTest {
 
         assertThat(PrivilegeModelValidator.validate(container)).isEmpty();
 
-        // Side-Car-Serialisierung: Katalog und Privilegien-Package als getrennte Ressourcen.
+        // Saved as a side car: the catalog and the package of privileges as resources of their own.
         ResourceSet out = resourceSet();
         Resource catalogRes = out.createResource(URI.createFileURI(tmp.resolve("catalog.xmi").toString()));
         catalogRes.getContents().add(catalog);
@@ -182,7 +180,7 @@ class PrivilegeModelTest {
         catalogRes.save(Map.of());
         partiesRes.save(Map.of());
 
-        // Frisch laden und Proxys aufloesen.
+        // Loaded afresh, the proxies resolved.
         ResourceSet in = resourceSet();
         Resource loadedRes = in.getResource(URI.createFileURI(tmp.resolve("hr.cwmprivilege").toString()), true);
         EcoreUtil.resolveAll(in);
@@ -197,16 +195,16 @@ class PrivilegeModelTest {
         assertThat(loadedEmployee.getName()).isEqualTo("EMPLOYEE");
         assertThat(loadedSelect.getGrantor().getName()).isEqualTo("admin");
 
-        // Hidden opposites: ohne Index bleibt die Rueckrichtung stumm leer ...
+        // Hidden opposites: without an index the way back is silently empty ...
         assertThat(InverseReferences.isIndexed(loadedEmployee)).isFalse();
-        // ... mit InverseReferences findet die Tabelle ihre Privilegien.
+        // ... with InverseReferences the table finds its privileges.
         InverseReferences.install(in);
         List<TablePrivilege> tablePrivileges = InverseReferences.referencingList(loadedEmployee,
                 PrivilegePackage.eINSTANCE.getTablePrivilege_Table(), TablePrivilege.class);
         assertThat(tablePrivileges).hasSize(2);
         assertThat(tablePrivileges.get(0).getNamespace().getName()).isEqualTo("readonly");
 
-        // Spalteneinschraenkung uebersteht den Rundlauf; von der Spalte zurueck zum Privileg.
+        // The column restriction survives the round trip; from the column back to the privilege.
         org.eclipse.daanse.cwm.model.cwm.resource.relational.Column loadedEmail =
                 (org.eclipse.daanse.cwm.model.cwm.resource.relational.Column) loadedEmployee.getFeature().get(0);
         List<TablePrivilege> columnRestricted = InverseReferences.referencingList(loadedEmail,
@@ -219,7 +217,7 @@ class PrivilegeModelTest {
                 PrivilegePackage.eINSTANCE.getProcedurePrivilege_Procedure(), ProcedurePrivilege.class);
         assertThat(procedurePrivileges).hasSize(1);
 
-        // Von der verliehenen Rolle zu ihren Mitgliedern (RolePrivilege-Kanten).
+        // From the granted role to its members (the RolePrivilege edges).
         List<RolePrivilege> memberships = InverseReferences.referencingList(loadedReadonly,
                 PrivilegePackage.eINSTANCE.getRolePrivilege_Role(), RolePrivilege.class);
         assertThat(memberships).hasSize(1);
@@ -235,7 +233,7 @@ class PrivilegeModelTest {
         ResponsibleParty a = responsibleParty("a");
         ResponsibleParty b = responsibleParty("b");
 
-        // Zyklus: a erbt b, b erbt a.
+        // A cycle: a is a member of b, b of a.
         RolePrivilege aInheritsB = PF.createRolePrivilege();
         aInheritsB.setRole(b);
         a.getOwnedElement().add(aInheritsB);
@@ -243,13 +241,13 @@ class PrivilegeModelTest {
         bInheritsA.setRole(a);
         b.getOwnedElement().add(bInheritsA);
 
-        // Selbstmitgliedschaft.
+        // A member of itself.
         ResponsibleParty c = responsibleParty("c");
         RolePrivilege self = PF.createRolePrivilege();
         self.setRole(c);
         c.getOwnedElement().add(self);
 
-        // Privileg ausserhalb einer ResponsibleParty: Grantee-Regel verletzt.
+        // A privilege outside a ResponsibleParty: no grantee.
         org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package pkg =
                 CoreFactory.eINSTANCE.createPackage();
         TablePrivilege stray = PF.createTablePrivilege();
@@ -258,7 +256,7 @@ class PrivilegeModelTest {
         stray.setTable(RF.createTable());
         pkg.getOwnedElement().add(stray);
 
-        // Spalte einer fremden Tabelle als Einschraenkung.
+        // A column of another table as the restriction.
         ResponsibleParty d = responsibleParty("d");
         TablePrivilege foreignColumn = PF.createTablePrivilege();
         foreignColumn.setAction(TablePrivilegeAction.UPDATE);
@@ -273,14 +271,18 @@ class PrivilegeModelTest {
         d.getOwnedElement().add(foreignColumn);
 
         List<String> issues = PrivilegeModelValidator.validateAll(List.of(a, b, c, pkg, d));
-        assertThat(issues).anySatisfy(i -> assertThat(i).contains("Zyklus"));
-        assertThat(issues).anySatisfy(i -> assertThat(i).contains("selbst erben"));
-        assertThat(issues).anySatisfy(i -> assertThat(i).contains("namespace muss eine ResponsibleParty"));
-        assertThat(issues).anySatisfy(i -> assertThat(i).contains("gehoert nicht zur Zieltabelle"));
+        assertThat(issues).anySatisfy(
+                i -> assertThat(i).startsWith("P5 GRANT ").endsWith(PrivilegeModelValidator.P5.says()));
+        assertThat(issues).anySatisfy(
+                i -> assertThat(i).isEqualTo("P3 GRANT c TO c: " + PrivilegeModelValidator.P3.says()));
+        assertThat(issues).anySatisfy(
+                i -> assertThat(i).startsWith("P1 GRANT SELECT ON ? TO ").endsWith(PrivilegeModelValidator.P1.says()));
+        assertThat(issues).anySatisfy(
+                i -> assertThat(i).isEqualTo("P2 GRANT UPDATE ON t1 TO d: " + PrivilegeModelValidator.P2.says()));
     }
 
     // ------------------------------------------------------------------
-    // Hilfen
+    // Helpers
     // ------------------------------------------------------------------
 
     private static ResponsibleParty responsibleParty(String name) {

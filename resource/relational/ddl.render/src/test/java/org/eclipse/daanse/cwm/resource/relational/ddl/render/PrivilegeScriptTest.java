@@ -118,6 +118,37 @@ class PrivilegeScriptTest {
                 .noneMatch(s -> s.contains("USER"));
     }
 
+    /** The grant of the user's own privilege comes after the user is created, its revoke before the user is dropped. */
+    @Test
+    void aUserHoldsAPrivilegeOfItsOwnBesideItsRole() {
+        Catalog shop = shop();
+        ResponsibleParty auditor = BusinessinformationFactory.eINSTANCE.createResponsibleParty();
+        auditor.setName("auditor");
+        shop.getOwnedElement().add(auditor);
+        Stereotype databaseUser = PrivilegeStereotypes.create(PrivilegeStereotypes.DATABASE_USER);
+        shop.getOwnedElement().add(databaseUser);
+        databaseUser.getExtendedElement().add(auditor);
+        RolePrivilege membership = PrivilegeFactory.eINSTANCE.createRolePrivilege();
+        membership.setRole(Namespaces.findOwnedByName(shop, ResponsibleParty.class, "reader").orElseThrow());
+        auditor.getOwnedElement().add(membership);
+        TablePrivilege delete = PrivilegeFactory.eINSTANCE.createTablePrivilege();
+        delete.setAction(TablePrivilegeAction.DELETE);
+        Schema sales = Namespaces.findOwnedByName(shop, Schema.class, "sales").orElseThrow();
+        delete.setTable(Namespaces.findOwnedByName(sales, Table.class, "orders").orElseThrow());
+        auditor.getOwnedElement().add(delete);
+        DdlSettings settings = DdlSettings.defaults().withIfNotExists(false);
+
+        List<String> create = create(shop, settings);
+        List<String> drop = drop(shop, settings);
+
+        assertThat(create).contains("CREATE USER \"auditor\"", "GRANT \"reader\" TO \"auditor\"",
+                "GRANT DELETE ON \"sales\".\"orders\" TO \"auditor\"");
+        assertThat(create.indexOf("GRANT DELETE ON \"sales\".\"orders\" TO \"auditor\""))
+                .isGreaterThan(create.indexOf("CREATE USER \"auditor\""));
+        assertThat(drop.indexOf("REVOKE DELETE ON \"sales\".\"orders\" FROM \"auditor\""))
+                .isNotNegative().isLessThan(drop.indexOf("DROP USER \"auditor\""));
+    }
+
     @Test
     void aSelectionWithoutPrivilegesWritesNeitherRolesNorGrants() {
         Catalog shop = shop();

@@ -36,8 +36,10 @@ import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.aether.resolution.DependencyRequest;
 import org.eclipse.aether.resolution.DependencyResult;
 import org.eclipse.daanse.cwm.emf.standalone.impl.CwmPackages;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.TaggedValues;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalNames;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -118,6 +120,39 @@ class ImportJdbcMojoTest {
         set(mojo, "selection", List.of("schemas:SHOP"));
         assertThatThrownBy(mojo::execute).isInstanceOf(MojoFailureException.class)
                 .hasMessageContaining("Unknown selector 'schemas'").hasMessageContaining("schema, stereotype");
+    }
+
+    /** H2 reads its catalog one way only, as the whole database, whichever scope is asked for. */
+    @Test
+    void aScopeIsTakenInAnyCaseAndAnUnknownScopeFailsTheGoal(@TempDir Path out) throws Exception {
+        ImportJdbcMojo mojo = mojo(out);
+        set(mojo, "user", "sa");
+        set(mojo, "password", "");
+        set(mojo, "catalogName", "shop");
+        set(mojo, "selection", List.of("schema:SHOP"));
+        set(mojo, "scope", "user");
+        set(mojo, "strictScope", true);
+
+        mojo.execute();
+
+        CwmPackages.registerKnown();
+        Catalog catalog = (Catalog) CwmPackages.load(CwmPackages.newResourceSet(), out.resolve("shop.xmi"))
+                .getContents().get(0);
+        assertThat(TaggedValues.value(catalog, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_DATABASE);
+        assertThat(TaggedValues.find(catalog, RelationalNames.REQUESTED_SCOPE_TAG)).isEmpty();
+        assertThat(catalog.getOwnedElement()).isNotEmpty();
+
+        set(mojo, "scope", "DATABASE");
+        mojo.execute();
+        catalog = (Catalog) CwmPackages.load(CwmPackages.newResourceSet(), out.resolve("shop.xmi")).getContents()
+                .get(0);
+        assertThat(TaggedValues.value(catalog, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_DATABASE);
+
+        Files.delete(out.resolve("shop.xmi"));
+        set(mojo, "scope", "users");
+        assertThatThrownBy(mojo::execute).isInstanceOf(MojoFailureException.class)
+                .hasMessageContaining("'users'").hasMessageContaining("database").hasMessageContaining("user");
+        assertThat(out).isEmptyDirectory();
     }
 
     @Test

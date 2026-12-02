@@ -38,12 +38,31 @@ CatalogDiff diff = CatalogDiffer.create().diff(done.selected().model(), back,
 Catalog sales = CwmJdbcImport.load(connection, JdbcToCwmConfig.defaults().withCatalogName("shop")
         .withSelection(CwmJdbcImport.selection(List.of("schema:sales", "is:role"))));
 CwmPackages.save(Path.of("target", CwmJdbcImport.fileName(sales)), List.of(sales));
+
+// or read what the connected user may see, instead of the whole database
+Catalog mine = CwmJdbcImport.load(connection, JdbcToCwmConfig.defaults().withCatalogName("shop")
+        .withScope(MetadataScope.USER));
 ```
 
 Each of `load` and `write` takes a `Connection` (left open), a `DataSource` or a URL with user,
 password, driver class and class loader; `Connections.connect` opens a connection by URL the same
 way for any other use: the driver class when given, otherwise the first driver of the class loader
 that accepts the URL, finally `DriverManager`.
+
+## Reading: the scope
+
+`load` reads in the scope of the configuration, `JdbcToCwmConfig.scope()`: `MetadataScope.DATABASE`,
+the default, the whole database as its administrator sees it, or `MetadataScope.USER`, what the
+connected user may see, the objects it holds a right on, the roles it holds and the grants that
+concern it. The metadata provider of the database chooses how
+(`MetadataProviders.forConnection(connection, scope)`). Some databases want a right for
+`DATABASE`; a connection that lacks it is read in `USER`, the whole snapshot, and with
+`withStrictScope(true)` the call fails instead, before anything is read, with a
+`MetadataScopeException` (an `SQLException`) that names the right. The catalog says what it holds:
+the tagged value `daanse.jdbc.scope` (`RelationalNames.SCOPE_TAG`) is the scope it was read in,
+`daanse.jdbc.scope.requested` (`RelationalNames.REQUESTED_SCOPE_TAG`) the scope it was asked for,
+where the two differ. The right each database wants, and what each shows a user, is shown by the
+example [`jdbc.load`](../../../examples/jdbc.load/README.md).
 
 ## Writing
 
@@ -111,8 +130,10 @@ that accepts the URL, finally `DriverManager`.
 ## Tests
 
 `CwmJdbcImportTest` connects through a class loader, loads by URL and from a `DataSource`, reads the
-roles and privileges as the rules select them (PostgreSQL in a container) and fails on an include
-rule that matches nothing. `CwmJdbcExportTest` writes into H2 and DuckDB in the process, again and
+roles and privileges as the rules select them (PostgreSQL in a container), fails on an include
+rule that matches nothing, and reads H2 strictly in `DATABASE` and in `USER`: H2 reads its catalog
+one way only, so both catalogs are tagged `DATABASE`. `CwmJdbcExportTest` writes into H2 and
+DuckDB in the process, again and
 again with `dropFirst`, reads back with `readBack()` and compares with `CatalogDiffer` under
 `Tolerance.roundTrip`: no differences; read back by the rules alone, H2's own schemas come too,
 while `readBack()` reads the written schemas and shows a table added there; DuckDB gets one schema

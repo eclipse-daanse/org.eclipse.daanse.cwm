@@ -90,6 +90,7 @@ table left out).
 | `is:index`, `is:trigger`, `is:procedure` | indexes, triggers, procedures and functions |
 | `is:comment` | the comments (descriptions) |
 | `is:privilege`, `is:role`, `is:user` | privileges and memberships; roles; users |
+| `party:shop_*` | the roles, users and other grantees of that name, with their privileges; not a schema of that name |
 | `is:documentary` | what carries `daanse.ddl.documentary=true`: relations that are documentation only |
 
 Patterns are case-sensitive globs: `*` any run of characters, `?` one. A `#` after a blank starts
@@ -97,8 +98,10 @@ a comment. An unknown selector or `is:` name fails the goal and lists the known 
 
 The roles and users are owned by the catalog, not by a schema: `schema:sales` alone takes no
 party, `schema:sales` with `is:role` takes the roles with their privileges on what is taken of
-`sales`. `!is:privilege` keeps the parties without their privileges; `!kind:ResponsibleParty`
-takes none of them.
+`sales`. `party:shop_*` takes the parties of a name, whether the database tells them as role or
+user or not (MySQL does not), and no schema of that name, where `name:shop_*` would take the
+schema of an Oracle user too. `!is:privilege` keeps the parties without their privileges;
+`!kind:ResponsibleParty` takes none of them.
 
 An include rule that matches nothing fails the goal, naming the rule: it is usually a mistyped
 name. An exclude rule that matches nothing does not, so one selection serves a model and a

@@ -88,6 +88,30 @@ public final class RelationalNames {
      */
     public static final String SPECIFIC_NAME_TAG = "daanse.jdbc.specificName";
 
+    /**
+     * The tag that says from whose point of view a catalog read from a database was read: its value
+     * {@value #SCOPE_DATABASE}, the whole database as its administrator sees it, or
+     * {@value #SCOPE_USER}, what the connected user may see. A reader sets it on every catalog it
+     * reads. It tells where the catalog comes from, not what it is: the DDL generator does not write
+     * it and a comparison of two catalogs does not compare it.
+     */
+    public static final String SCOPE_TAG = "daanse.jdbc.scope";
+
+    /**
+     * The tag that keeps the scope a catalog was asked for where it was read in another one: a
+     * connection that may not read the whole database, asked for {@value #SCOPE_DATABASE}, is read
+     * in {@value #SCOPE_USER} as a whole, and the catalog carries {@link #SCOPE_TAG}
+     * {@value #SCOPE_USER} and this tag {@value #SCOPE_DATABASE}. A reader sets it only where the
+     * two differ.
+     */
+    public static final String REQUESTED_SCOPE_TAG = "daanse.jdbc.scope.requested";
+
+    /** The value of {@link #SCOPE_TAG} for a catalog of the whole database. */
+    public static final String SCOPE_DATABASE = "DATABASE";
+
+    /** The value of {@link #SCOPE_TAG} for a catalog of what the connected user may see. */
+    public static final String SCOPE_USER = "USER";
+
     private RelationalNames() {
     }
 

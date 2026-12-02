@@ -89,6 +89,11 @@
     </dependency>
     <dependency>
       <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.cwm.model.daanse.validation</artifactId>
+      <version>0.0.1-SNAPSHOT</version>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
       <artifactId>org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation</artifactId>
       <version>0.0.1-SNAPSHOT</version>
     </dependency>
@@ -96,6 +101,47 @@
       <groupId>org.eclipse.daanse</groupId>
       <artifactId>org.eclipse.daanse.cwm.model.cwm.resource.relational</artifactId>
       <version>0.0.1-SNAPSHOT</version>
+    </dependency>
+    <!-- Classic Eclipse OCL as EMF validation delegate, so that the validator evaluates the OCL
+      invariants of the ecore (same setup as model/cwm); the 2013-era poms declare version ranges
+      against coordinates that no longer exist, so their transitive dependencies are excluded. -->
+    <dependency>
+      <groupId>org.eclipse.ocl</groupId>
+      <artifactId>ecore</artifactId>
+      <version>3.3.0-v20130520-1222</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse</groupId>
+      <artifactId>ocl</artifactId>
+      <version>3.4.0-v20140524-1358</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.ocl</groupId>
+      <artifactId>common</artifactId>
+      <version>1.2.0-v20140528-1458</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>lpg.runtime</groupId>
+      <artifactId>java</artifactId>
+      <version>2.0.17-v201004271640</version>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>

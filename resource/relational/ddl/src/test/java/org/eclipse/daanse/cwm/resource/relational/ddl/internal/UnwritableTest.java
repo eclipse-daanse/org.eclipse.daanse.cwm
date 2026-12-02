@@ -20,9 +20,12 @@ import java.util.List;
 
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.BusinessinformationFactory;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Stereotype;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Expressions;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.TaggedValues;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLIndex;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLIndexColumn;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Trigger;
@@ -32,6 +35,9 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.Deferra
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ColumnSets;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalRules;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.SQLIndexes;
+import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.PrivilegeFactory;
+import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.RolePrivilege;
+import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util.PrivilegeStereotypes;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.DdlSettings;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.DdlStatement;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.Unwritable;
@@ -212,5 +218,38 @@ class UnwritableTest {
                 .createUserStatements(List.of(clerk, auditor))).isInstanceOfSatisfying(UnwritableException.class,
                         e -> assertThat(e.cases()).extracting(Unwritable::element)
                                 .containsExactly("user auditor", "user clerk"));
+    }
+
+    /**
+     * A membership that names a user: written where the dialect grants a user like a role, MySQL's; left out where it
+     * grants roles only, SQL Server's, or, strict, the generation fails naming it.
+     */
+    @Test
+    void aMembershipInAUserWhereTheDialectGrantsRolesOnly() {
+        Catalog shop = RelationalFactory.eINSTANCE.createCatalog();
+        shop.setName("shop");
+        Stereotype user = PrivilegeStereotypes.create(PrivilegeStereotypes.DATABASE_USER);
+        shop.getOwnedElement().add(user);
+        ResponsibleParty alice = BusinessinformationFactory.eINSTANCE.createResponsibleParty();
+        alice.setName("alice");
+        ResponsibleParty bob = BusinessinformationFactory.eINSTANCE.createResponsibleParty();
+        bob.setName("bob");
+        shop.getOwnedElement().addAll(List.of(alice, bob));
+        user.getExtendedElement().addAll(List.of(alice, bob));
+        RolePrivilege inAlice = PrivilegeFactory.eINSTANCE.createRolePrivilege();
+        inAlice.setRole(alice);
+        bob.getOwnedElement().add(inAlice);
+
+        assertThat(new PrivilegeSqlGeneratorImpl(new MySqlDialect()).grantStatements(List.of(inAlice)))
+                .extracting(DdlStatement::sql).containsExactly("GRANT `alice` TO `bob`");
+        assertThat(new PrivilegeSqlGeneratorImpl(sqlServer).grantStatements(List.of(inAlice))).isEmpty();
+        assertThat(new PrivilegeSqlGeneratorImpl(sqlServer).revokeStatements(List.of(inAlice))).isEmpty();
+        assertThatThrownBy(() -> new PrivilegeSqlGeneratorImpl(sqlServer, STRICT).grantStatements(List.of(inAlice)))
+                .isInstanceOfSatisfying(UnwritableException.class,
+                        e -> assertThat(e.cases()).singleElement().satisfies(c -> {
+                            assertThat(c.element()).isEqualTo("membership of bob in alice");
+                            assertThat(c.what()).isEqualTo("a user granted like a role");
+                            assertThat(c.instead()).isEqualTo("left out");
+                        }));
     }
 }

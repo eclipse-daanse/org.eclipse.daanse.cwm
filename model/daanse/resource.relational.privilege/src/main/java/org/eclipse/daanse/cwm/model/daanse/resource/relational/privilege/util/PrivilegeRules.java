@@ -40,13 +40,18 @@ import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePr
  * <td>parties branded {@value PrivilegeStereotypes#DATABASE_ROLE}</td></tr>
  * <tr><td>{@code is:user}</td><td>{@link #USERS}</td>
  * <td>parties branded {@value PrivilegeStereotypes#DATABASE_USER}</td></tr>
+ * <tr><td>{@code party:shop_*}</td><td>{@link #party(String)}</td>
+ * <td>roles, users and other grantees of that name</td></tr>
  * </table>
  * <p>
  * A grantee owns its privileges, so a role or user brings its privileges along
  * and {@code !is:user} leaves the users out with theirs. Roles and users are
  * told apart by their stereotype ({@link PrivilegeStereotypes}), not by the
  * text of {@code responsibility}; a copy keeps the stereotype of every party
- * it keeps.
+ * it keeps. {@code party:} takes the parties of a name whatever their kind,
+ * also those a database does not tell as role or user, and nothing else of
+ * that name: in Oracle a user is a schema as well, which {@code name:} would
+ * take too.
  * </p>
  *
  * <p>
@@ -84,6 +89,7 @@ public final class PrivilegeRules {
     /** The words of {@link RelationalRules} and {@link BusinessInformationRules}, and those of this class. */
     public static final RuleVocabulary VOCABULARY = RelationalRules.VOCABULARY
             .with(BusinessInformationRules.VOCABULARY)
+            .withSelector("party", PrivilegeRules::party)
             .withRule("privilege", PRIVILEGES)
             .withRule("role", ROLES)
             .withRule("user", USERS);
@@ -112,6 +118,15 @@ public final class PrivilegeRules {
             BusinessInformationRules.CONSEQUENCES);
 
     private PrivilegeRules() {
+    }
+
+    /**
+     * {@code party:glob}: the parties named {@code glob}, roles, users and grantees whose kind the
+     * database does not tell alike, with the privileges they own; nothing else of that name.
+     */
+    public static ElementRule party(String glob) {
+        return ElementRules.kind(BusinessinformationPackage.Literals.RESPONSIBLE_PARTY)
+                .and(ElementRules.named(glob)).describedAs("party:" + glob);
     }
 
     private static ElementRule branded(String stereotype) {

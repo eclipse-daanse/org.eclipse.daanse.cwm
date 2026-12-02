@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 
+import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
 import org.eclipse.daanse.sql.jdbc.api.meta.IndexInfo;
 import org.eclipse.daanse.sql.jdbc.api.meta.IndexInfoItem;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
@@ -72,6 +73,8 @@ final class Snapshot {
     private final List<Procedure> procedures = new ArrayList<>();
     private final List<IndexInfo> indexInfos = new ArrayList<>();
     private final List<org.eclipse.daanse.sql.model.schema.Trigger> triggers = new ArrayList<>();
+    private MetadataScope requestedScope = MetadataScope.DATABASE;
+    private MetadataScope scope = MetadataScope.DATABASE;
 
     static TableReference ref(String schema, String name) {
         return ref(schema, name, TableReference.TYPE_TABLE);
@@ -79,6 +82,13 @@ final class Snapshot {
 
     static TableReference ref(String schema, String name, String type) {
         return new TableReference(Optional.ofNullable(schema).map(SchemaReference::new), name, type);
+    }
+
+    /** The scope the snapshot was asked for and the one it was read in; both DATABASE unless set. */
+    Snapshot scopes(MetadataScope requested, MetadataScope read) {
+        this.requestedScope = requested;
+        this.scope = read;
+        return this;
     }
 
     /** A schema the database lists, whether it holds tables or not. */
@@ -244,7 +254,7 @@ final class Snapshot {
         return new StructureInfoRecord(List.of(), schemas, tables, columns, importedKeys, primaryKeys, triggers,
                 List.of(), checkConstraints, uniqueConstraints, List.of(), viewDefinitions, procedures,
                 List.<Function>of(), materializedViews, List.of(), List.of(), List.of(), List.of(), List.of(),
-                List.of());
+                List.of(), List.of(), requestedScope, scope);
     }
 
     private Snapshot relation(TableReference table, String... columnNames) {

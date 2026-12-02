@@ -93,7 +93,7 @@ One XMI file with one `relational::Catalog` as root:
 
 | CWM | from the database |
 | --- | --- |
-| `Catalog` | named `catalogName`, or the name the database reports |
+| `Catalog` | named `catalogName`, or the name the database reports; the tagged value `daanse.jdbc.scope` (`RelationalNames.SCOPE_TAG`) says whether it holds the whole database (`DATABASE`) or what the connected user may see (`USER`), and `daanse.jdbc.scope.requested` the scope asked for where the two differ: provenance, not written as DDL and not compared |
 | `Schema` | every read schema; the tables of a database without schemas lie in a schema without name |
 | `Table`, `View` | tables and views with their columns; a materialized view is a read-only `View` with the tagged value `materialized=true`; a system or temporary table has `isSystem` or `isTemporary` set |
 | `Column` | name, SQL type with its size, length, scale, nullability, default value |
@@ -152,6 +152,8 @@ are those of both goals; the settings of the export alone are in
 | --- | --- | --- | --- | --- |
 | `catalogName` | `cwm-jdbc.catalogName` | string | the database's name | Name of the CWM catalog (and of the file). |
 | `selection` | `cwm-jdbc.selection` | list of rules | everything | What is read, one [rule](../README.md#selection-rules) per `<rule>` element (on the command line comma-separated). An include rule that matches nothing fails the goal. |
+| `scope` | `cwm-jdbc.scope` | `database` or `user` | `database` | From whose point of view the database is read: `database`, the whole database, every schema, object, role, membership and grant; `user`, what the connected user may see. Some databases allow the whole only with a right (Oracle `SELECT_CATALOG_ROLE`); a connection without it is read as its user sees it, and the catalog says so (see [What you get](#what-you-get)). Another value fails the goal. |
+| `strictScope` | `cwm-jdbc.strictScope` | boolean | `false` | Fail the goal, before anything is read, where the connection may not read in `scope`, naming the right it lacks, instead of reading what its user may see. |
 
 ### Output
 
@@ -382,6 +384,8 @@ A remote DuckDB server (the `quack:` protocol) is no JDBC URL: it is attached by
 | `url` missing | build fails: `url is required` |
 | a rule with an unknown selector or `is:` name | build fails, naming the rule and the known words |
 | an include rule that matches nothing, e.g. a mistyped schema | build fails: `This rule matches nothing in <catalog>: schema:salse` |
+| `scope` is neither `database` nor `user` | build fails: `scope 'users' is neither database nor user` |
+| `strictScope` and the connection may not read in `scope` | build fails before anything is read, naming the database, both scopes and the right the connection lacks |
 | `serverId` names no `<server>` | build fails |
 | a `drivers` entry is no `groupId:artifactId:version` | build fails |
 | a driver of `drivers` cannot be resolved | build fails with the resolver's message |
@@ -394,7 +398,8 @@ A remote DuckDB server (the `quack:` protocol) is no JDBC URL: it is attached by
 | export: a statement the database rejects | build fails: `statement <n> of the CREATE script, for <kind> <element>, failed: <statement> — <message> (<what remains>)` |
 | export: `strict` and the dialect cannot write what the model holds | build fails before anything runs, naming every case: `<element>: <dialect> cannot write <what> (not strict: <what is written instead>)` |
 
-On success the import logs the catalog name, the URL and the written file; the export the catalog,
+On success the import logs the catalog name, the URL, the scope it was read in (and the one asked
+for, where it fell back) and the written file; the export the catalog,
 the URL, the dialect, what the selection left out and retained, and how many statements ran and
 were skipped.
 
@@ -454,6 +459,9 @@ command line sets them — against an in-memory H2 database with the schemas `SH
 - user and password from a `settings.xml` server and a chosen `fileName`; an unknown `serverId`
   fails;
 - an unreachable database fails, `skip` writes nothing;
+- `scope=user` with `strictScope` and `DATABASE` write a catalog tagged `daanse.jdbc.scope` =
+  `DATABASE`, as H2 reads its catalog one way only; a scope that is neither fails the goal and
+  writes nothing;
 - `drivers` given as coordinates are handed to Maven's resolver and their jars used; a malformed
   coordinate fails.
 

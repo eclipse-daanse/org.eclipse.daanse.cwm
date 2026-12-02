@@ -86,6 +86,7 @@ import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.CatalogPartLoade
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.CwmLoader;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.JdbcToCwmConfig;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.ObjectKey;
+import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
 import org.eclipse.daanse.sql.jdbc.api.meta.IndexInfo;
 import org.eclipse.daanse.sql.jdbc.api.meta.IndexInfoItem;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
@@ -197,8 +198,31 @@ public final class CwmLoaderImpl implements CwmLoader {
                 catalog.eAdapters().remove(index);
             }
         }
+        tagScope(catalog, info.structureInfo());
         selection.requireIncludesMatch(catalog);
         return catalog;
+    }
+
+    /**
+     * Tags {@code catalog} with the scope the snapshot was read in, {@link RelationalNames#SCOPE_TAG},
+     * and, where it was asked for another, with that one, {@link RelationalNames#REQUESTED_SCOPE_TAG}.
+     * A snapshot that names no scope is one of the whole database.
+     */
+    private static void tagScope(Catalog catalog, StructureInfo structure) {
+        MetadataScope read = scopeOrDatabase(structure.scope());
+        MetadataScope requested = scopeOrDatabase(structure.requestedScope());
+        TaggedValues.set(catalog, RelationalNames.SCOPE_TAG, scopeValue(read));
+        if (requested != read) {
+            TaggedValues.set(catalog, RelationalNames.REQUESTED_SCOPE_TAG, scopeValue(requested));
+        }
+    }
+
+    private static MetadataScope scopeOrDatabase(MetadataScope scope) {
+        return scope == null ? MetadataScope.DATABASE : scope;
+    }
+
+    private static String scopeValue(MetadataScope scope) {
+        return scope == MetadataScope.USER ? RelationalNames.SCOPE_USER : RelationalNames.SCOPE_DATABASE;
     }
 
     /** Those of the parts, then those of the relational and the business information model. */
