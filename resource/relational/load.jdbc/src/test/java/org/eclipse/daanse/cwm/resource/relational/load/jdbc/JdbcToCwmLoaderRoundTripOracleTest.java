@@ -61,7 +61,7 @@ import org.eclipse.daanse.sql.dialect.api.Dialect;
 import org.eclipse.daanse.sql.jdbc.api.DatabaseService;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
 import org.eclipse.daanse.sql.jdbc.impl.DatabaseServiceImpl;
-import org.eclipse.daanse.sql.jdbc.metadata.OracleMetadataProvider;
+import org.eclipse.daanse.sql.dialect.db.oracle.metadata.OracleMetadataProvider;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.util.EcoreUtil;

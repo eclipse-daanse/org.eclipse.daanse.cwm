@@ -36,7 +36,7 @@ model, rules and settings. This page is about using the plugin.
 | Maven | 3.9 or newer (built against the 3.9 plugin API; this repository builds with Maven 4) |
 | Plugin coordinates | `org.eclipse.daanse:org.eclipse.daanse.cwm.maven.jdbc:0.0.1-SNAPSHOT` |
 | Where it comes from | built from this repository: `mvn install -pl maven/jdbc -am` puts it and its core into the local repository |
-| Dependencies | only its core `org.eclipse.daanse.cwm.resource.relational.jdbc.standalone` (plus the Maven API) |
+| Dependencies | its core `org.eclipse.daanse.cwm.resource.relational.jdbc.standalone` and the modules of the seven databases of the Daanse SQL library, `org.eclipse.daanse.sql.dialect.db.<x>`, with the dialect and the metadata provider of each (plus the Maven API) |
 | JDBC driver | yours: as dependency of the plugin declaration, or as Maven coordinates in `drivers` |
 | Database | reachable from the build, with a user that may read the catalog metadata, and for the export create and drop what the model holds |
 
@@ -295,6 +295,12 @@ any dependency:
 ```
 
 Several drivers, or a driver and a jar it needs at run time, are separated by commas.
+
+The dialect and the metadata provider of PostgreSQL, Oracle, SQL Server, MySQL, MariaDB, H2 and
+DuckDB come with the plugin, in the modules `org.eclipse.daanse.sql.dialect.db.<x>` of the Daanse
+SQL library; only the driver is yours. Java code that calls `jdbc.standalone` without the plugin
+names the module of its database itself, see
+[Databases](../../resource/relational/jdbc.standalone/README.md#databases).
 
 ## Credentials
 

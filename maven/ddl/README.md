@@ -31,7 +31,7 @@ dependency. This page is about using the plugin.
 | Maven | 3.9 or newer (built against the 3.9 plugin API; this repository builds with Maven 4) |
 | Plugin coordinates | `org.eclipse.daanse:org.eclipse.daanse.cwm.maven.ddl:0.0.1-SNAPSHOT` |
 | Where it comes from | built from this repository: `mvn install -pl maven/ddl -am` puts it and its core into the local repository |
-| Dependencies | only its core `org.eclipse.daanse.cwm.resource.relational.ddl.render` (plus the Maven API) |
+| Dependencies | its core `org.eclipse.daanse.cwm.resource.relational.ddl.render` and the modules of the seven databases of the Daanse SQL library, `org.eclipse.daanse.sql.dialect.db.<x>`, which hold the dialects (plus the Maven API) |
 | Database | none: the dialects are built offline, no JDBC connection is opened |
 
 Every CWM 1.1 package and the Daanse ORM package are on the plugin's class path and registered
@@ -195,7 +195,11 @@ command line as `-D<property>=<value>` (lists comma-separated).
 
 The dialects decide type names (a CWM `VARCHAR(100)` column, `BIGINT`, `TIMESTAMP` …), identifier
 quoting and which optional clauses (`IF NOT EXISTS`, `CASCADE`) they write. Ids are
-case-insensitive. A `GRANT EXECUTE` names a routine by its name; where the model holds overloads of
+case-insensitive. Each dialect but ANSI comes from the module of its database in the Daanse SQL
+library (`sqlserver` from `org.eclipse.daanse.sql.dialect.db.mssqlserver`, the others from
+`org.eclipse.daanse.sql.dialect.db.<id>`); the plugin brings all seven. Java code that renders
+with `ddl.render` alone names the modules of the dialects it writes, and a dialect whose module is
+missing fails with `no dialect for Oracle: add org.eclipse.daanse.sql.dialect.db.oracle`. A `GRANT EXECUTE` names a routine by its name; where the model holds overloads of
 it (several of one name in one schema, which only PostgreSQL among these keeps), the types of its
 parameters follow the name, `"s"."f"(integer)`, so the grant reaches the one meant.
 

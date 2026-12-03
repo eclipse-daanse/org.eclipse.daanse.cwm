@@ -219,7 +219,7 @@ public enum DialectProfile {
 
     /** Snapshot the live structure through the database's metadata provider, as the CWM import does. */
     public MetaInfo snapshot(DatabaseService service, Connection c, Dialect dialect) throws SQLException {
-        var provider = org.eclipse.daanse.sql.jdbc.metadata.MetadataProviders.forConnection(c);
+        var provider = org.eclipse.daanse.sql.jdbc.api.MetadataProviders.forConnection(c);
         return provider.isPresent() ? service.createMetaInfo(c, provider.get()) : service.createMetaInfo(c);
     }
 

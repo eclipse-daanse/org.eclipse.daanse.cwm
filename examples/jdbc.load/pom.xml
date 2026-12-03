@@ -79,6 +79,38 @@
       <version>4.0.0</version>
       <scope>runtime</scope>
     </dependency>
+    <!-- the metadata provider of each database, which reads it whole; without it the import
+        reads the JDBC metadata alone and names the module it lacks -->
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.sql.dialect.db.oracle</artifactId>
+      <version>${jdbc-db.version}</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.sql.dialect.db.postgresql</artifactId>
+      <version>${jdbc-db.version}</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.sql.dialect.db.mssqlserver</artifactId>
+      <version>${jdbc-db.version}</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.sql.dialect.db.mysql</artifactId>
+      <version>${jdbc-db.version}</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.sql.dialect.db.mariadb</artifactId>
+      <version>${jdbc-db.version}</version>
+      <scope>runtime</scope>
+    </dependency>
     <!-- test: the catalogs of both scopes compared -->
     <dependency>
       <groupId>org.eclipse.daanse</groupId>

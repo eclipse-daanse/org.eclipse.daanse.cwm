@@ -20,6 +20,7 @@ import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.DriverManager;
 import java.util.List;
+import java.util.Optional;
 
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
@@ -33,6 +34,14 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Schemas;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Tables;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.DdlSettings;
 import org.eclipse.daanse.cwm.resource.relational.ddl.internal.DdlGeneratorFactoryImpl;
+import org.eclipse.daanse.sql.dialect.db.common.AnsiDialect;
+import org.eclipse.daanse.sql.dialect.db.duckdb.DuckDbDialect;
+import org.eclipse.daanse.sql.dialect.db.h2.H2Dialect;
+import org.eclipse.daanse.sql.dialect.db.mariadb.MariaDBDialect;
+import org.eclipse.daanse.sql.dialect.db.mssqlserver.MicrosoftSqlServerDialect;
+import org.eclipse.daanse.sql.dialect.db.mysql.MySqlDialect;
+import org.eclipse.daanse.sql.dialect.db.oracle.OracleDialect;
+import org.eclipse.daanse.sql.dialect.db.postgresql.PostgreSqlDialect;
 import org.junit.jupiter.api.Test;
 
 class DialectsTest {
@@ -66,6 +75,41 @@ class DialectsTest {
         assertThat(Dialects.id("duckdb")).isEqualTo("duckdb");
         assertThatThrownBy(() -> Dialects.require("db2")).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("db2").hasMessageContaining("postgresql, mysql");
+    }
+
+    @Test
+    void require_findsTheDialectInTheModuleOfItsDatabase() {
+        assertThat(Dialects.require("ansi").dialect()).isExactlyInstanceOf(AnsiDialect.class);
+        assertThat(Dialects.require("postgresql").dialect()).isExactlyInstanceOf(PostgreSqlDialect.class);
+        assertThat(Dialects.require("mysql").dialect()).isExactlyInstanceOf(MySqlDialect.class);
+        assertThat(Dialects.require("mariadb").dialect()).isExactlyInstanceOf(MariaDBDialect.class);
+        assertThat(Dialects.require("oracle").dialect()).isExactlyInstanceOf(OracleDialect.class);
+        assertThat(Dialects.require("sqlserver").dialect()).isExactlyInstanceOf(MicrosoftSqlServerDialect.class);
+        assertThat(Dialects.require("h2").dialect()).isExactlyInstanceOf(H2Dialect.class);
+        assertThat(Dialects.require("duckdb").dialect()).isExactlyInstanceOf(DuckDbDialect.class);
+        assertThat(Dialects.require("mysql").dialect().quoteIdentifier("id")).isEqualTo("`id`");
+        assertThat(Dialects.require("mariadb").dialect().quoteIdentifier("id")).isEqualTo("`id`");
+        assertThat(Dialects.require("oracle").dialect().quoteIdentifier("id")).isEqualTo("\"id\"");
+    }
+
+    @Test
+    void module_namesTheModuleOfEachDialect() {
+        assertThat(Dialects.module("oracle")).isEqualTo("org.eclipse.daanse.sql.dialect.db.oracle");
+        assertThat(Dialects.module("MSSQL")).isEqualTo("org.eclipse.daanse.sql.dialect.db.mssqlserver");
+        assertThat(Dialects.module("pg")).isEqualTo("org.eclipse.daanse.sql.dialect.db.postgresql");
+        assertThat(Dialects.module("ansi")).isEqualTo("org.eclipse.daanse.sql.dialect.db.common");
+        assertThatThrownBy(() -> Dialects.module("db2")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aDialectWhoseModuleIsMissing_failsNamingTheModule() {
+        assertThatThrownBy(() -> Dialects.named("oracle", product -> Optional.empty()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("no dialect for Oracle: add org.eclipse.daanse.sql.dialect.db.oracle");
+        assertThatThrownBy(() -> Dialects.named("sqlserver", product -> Optional.empty()))
+                .hasMessage("no dialect for SQL Server: add org.eclipse.daanse.sql.dialect.db.mssqlserver");
+        assertThat(Dialects.named("ansi", product -> Optional.empty()).dialect()).as("ANSI needs no module")
+                .isExactlyInstanceOf(AnsiDialect.class);
     }
 
     @Test
