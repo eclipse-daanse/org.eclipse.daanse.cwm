@@ -83,6 +83,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalRules
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.SQLIndexes;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.SQLSimpleTypes;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Tables;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Triggers;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.CatalogPartLoader;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.CwmLoader;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.JdbcToCwmConfig;
@@ -808,7 +809,9 @@ public final class CwmLoaderImpl implements CwmLoader {
         /**
          * The triggers on tables. CWM 1.1 knows a trigger before or after the change of a table
          * only: an {@code INSTEAD OF} trigger, which replaces the change, is left out with a
-         * warning rather than read as one that runs before it.
+         * warning rather than read as one that runs before it. A compound trigger, whose body
+         * holds the timing points, is one trigger with the tagged value
+         * {@link RelationalRules#COMPOUND_TAG}, which names its events.
          */
         private void triggers() {
             for (org.eclipse.daanse.sql.model.schema.Trigger trg : si.triggers()) {
@@ -820,17 +823,25 @@ public final class CwmLoaderImpl implements CwmLoader {
                             trg.name(), QualifiedNames.of(table));
                     continue;
                 }
+                boolean compound = trg.timing()
+                        == org.eclipse.daanse.sql.model.schema.Trigger.TriggerTiming.COMPOUND;
                 // CWM 1.1 allows only one eventManipulation per Trigger — a
                 // multi-event trigger (BEFORE INSERT OR UPDATE) becomes one CWM
-                // Trigger per event, suffixed to keep names unique.
+                // Trigger per event, suffixed to keep names unique. A compound
+                // trigger stays one: the label after its END must be its name.
                 List<org.eclipse.daanse.sql.model.schema.Trigger.TriggerEvent> events = trg.events();
-                for (org.eclipse.daanse.sql.model.schema.Trigger.TriggerEvent event : events) {
+                List<org.eclipse.daanse.sql.model.schema.Trigger.TriggerEvent> made = compound
+                        ? List.of(events.get(0)) : events;
+                for (org.eclipse.daanse.sql.model.schema.Trigger.TriggerEvent event : made) {
                     Trigger cwmTrg = RF.createTrigger();
-                    cwmTrg.setName(events.size() > 1 ? trg.name() + "_" + event.name() : trg.name());
+                    cwmTrg.setName(made.size() > 1 ? trg.name() + "_" + event.name() : trg.name());
                     cwmTrg.setTable(table);
                     cwmTrg.setConditionTiming(mapTiming(trg.timing()));
                     cwmTrg.setEventManipulation(mapEvent(event));
                     cwmTrg.setActionOrientation(mapOrientation(trg.orientation().orElse(null)));
+                    if (compound) {
+                        Triggers.markCompound(cwmTrg, events.stream().map(CwmLoaderImpl::mapEvent).toList());
+                    }
 
                     trg.whenCondition().filter(w -> !w.isBlank()).ifPresent(w -> {
                         BooleanExpression cond = CF.createBooleanExpression();
@@ -1208,10 +1219,15 @@ public final class CwmLoaderImpl implements CwmLoader {
         return Optional.of(sp);
     }
 
-    /** BEFORE or AFTER; an INSTEAD OF trigger is not read, see {@code triggers()}. */
+    /**
+     * BEFORE or AFTER; an INSTEAD OF trigger is not read, see {@code triggers()}. A compound trigger gets
+     * BEFORE, the value of a timing never set: CWM requires one, and its tagged value says what it is.
+     */
     private static ConditionTimingType mapTiming(org.eclipse.daanse.sql.model.schema.Trigger.TriggerTiming t) {
-        return t == org.eclipse.daanse.sql.model.schema.Trigger.TriggerTiming.AFTER ? ConditionTimingType.AFTER
-                : ConditionTimingType.BEFORE;
+        return switch (t) {
+        case AFTER -> ConditionTimingType.AFTER;
+        case BEFORE, INSTEAD_OF, COMPOUND -> ConditionTimingType.BEFORE;
+        };
     }
 
     private static EventManipulationType mapEvent(org.eclipse.daanse.sql.model.schema.Trigger.TriggerEvent e) {

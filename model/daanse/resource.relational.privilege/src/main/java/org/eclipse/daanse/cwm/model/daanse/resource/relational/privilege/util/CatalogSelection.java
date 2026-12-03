@@ -301,6 +301,16 @@ public final class CatalogSelection {
             return add(true, "is", "trigger");
         }
 
+        /** {@code is:compound}: Oracle's compound triggers, tagged {@code compound}. */
+        public Builder compoundTriggers() {
+            return add(false, "is", "compound");
+        }
+
+        /** {@code !is:compound}: as for a database that has no compound triggers. */
+        public Builder withoutCompoundTriggers() {
+            return add(true, "is", "compound");
+        }
+
         /** {@code is:procedure}: procedures and functions. */
         public Builder procedures() {
             return add(false, "is", "procedure");

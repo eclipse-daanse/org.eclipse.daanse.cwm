@@ -101,7 +101,7 @@ One XMI file with one `relational::Catalog` as root:
 | `PrimaryKey`, `UniqueConstraint`, `CheckConstraint` | the table's keys and constraints |
 | `ForeignKey` | with its columns, the referenced key, update and delete rules, deferrability |
 | `SQLIndex` | with its columns and uniqueness |
-| `Trigger` | event, timing, orientation and body |
+| `Trigger` | event, timing, orientation and body; one per event where a trigger fires on several (`<trigger>_INSERT`, ...); an Oracle compound trigger (`FOR … COMPOUND TRIGGER`) stays one and carries the tagged value `compound` (`RelationalRules.COMPOUND_TAG`), which names its events (`INSERT OR UPDATE`) and is written as DDL and compared |
 | `Procedure` | procedures and functions with their parameters; overloads (several of one name in a schema, PostgreSQL) each a routine of its own, which keeps the specific name the database gives it, where it differs from its name, as the tagged value `daanse.jdbc.specificName` (`RelationalNames.SPECIFIC_NAME_TAG`): it is the database's own name, not written as DDL and not compared |
 | `Description` (type `JDBC-REMARKS`) | the comments of tables, views, columns and routines, where the database keeps them (MySQL and MariaDB keep none on a view) |
 | `ResponsibleParty` with `TablePrivilege`, `ProcedurePrivilege`, `RolePrivilege` | roles and users, marked by the stereotypes `databaseRole` and `databaseUser`, owning their privileges on the read tables, columns and routines (a privilege on one of several overloads on that one, by its specific name) and their role memberships (model [`resource.relational.privilege`](../../model/daanse/resource.relational.privilege)); read where no include rule is given, or where one reaches them (`is:role`, `is:user`) |
@@ -271,6 +271,10 @@ the shared page [Selection rules](../README.md#selection-rules). What is particu
   from the second on (`RelationalNames`), so a catalog written as DDL and read back keeps its names.
 - An `INSTEAD OF` trigger is not read: CWM knows triggers before and after a change only. The log
   names it.
+- A compound trigger has no timing CWM knows: its body holds a section for each timing point. It
+  is read as one `Trigger` tagged `compound`, whose `conditionTiming` and `actionOrientation`
+  CWM requires but which say nothing of it; split into one trigger per event, its body would not
+  compile, as the label after its last `END` has to be the trigger's name.
 
 ## The JDBC driver
 

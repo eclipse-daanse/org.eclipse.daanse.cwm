@@ -39,6 +39,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.Nullabl
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ProcedureType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalNames;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.SQLSimpleTypes;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Triggers;
 import org.eclipse.daanse.sql.dialect.api.Dialect;
 import org.eclipse.daanse.sql.dialect.api.generator.DdlGenerator.ParameterMode;
 import org.eclipse.daanse.sql.dialect.api.generator.DdlGenerator.RoutineDefinition;
@@ -173,8 +174,9 @@ public final class CwmSchemaMapper {
      * CREATE statements for one trigger on {@code table}, named as
      * {@link RelationalNames#of} names it: for dialects with separate trigger
      * procedures its own procedure, {@link #triggerFunctionName}, plus the
-     * trigger calling it, otherwise the trigger with its inline body. Empty
-     * when the trigger has no body.
+     * trigger calling it, otherwise the trigger with its inline body; a
+     * compound trigger ({@link Triggers#isCompound}) always with its body, for
+     * all its events. Empty when the trigger has no body.
      *
      * @throws UnsupportedOperationException where the dialect refuses the trigger as the model has it
      *                                       ({@link #triggerRefused})
@@ -195,11 +197,12 @@ public final class CwmSchemaMapper {
             return List.of();
         }
         return createTrigger(dialect, table, name, body, triggerTiming(trigger), triggerScope(trigger),
-                triggerWhen(trigger), triggerEvent(trigger));
+                triggerWhen(trigger), triggerEvents(trigger));
     }
 
     /**
      * Where the dialect refuses {@code trigger} as the model has it, what of it the dialect refuses:
+     * {@code COMPOUND TRIGGER} of a compound trigger where it has none, as every dialect but Oracle;
      * {@code FOR EACH STATEMENT} of a statement trigger where it has row triggers only, as MySQL and
      * MariaDB; {@code WHEN <condition>} where it has no condition on a trigger but writes the trigger
      * without one, as SQL Server; otherwise {@code CREATE TRIGGER}. A dialect refuses with an
@@ -215,15 +218,18 @@ public final class CwmSchemaMapper {
         TriggerTiming timing = triggerTiming(trigger);
         TriggerScope scope = triggerScope(trigger);
         String when = triggerWhen(trigger);
-        TriggerEvent event = triggerEvent(trigger);
-        if (written(dialect, table, name, body, timing, scope, when, event).isPresent()) {
+        List<TriggerEvent> events = triggerEvents(trigger);
+        if (written(dialect, table, name, body, timing, scope, when, events).isPresent()) {
             return Optional.empty();
         }
+        if (timing == TriggerTiming.COMPOUND) {
+            return Optional.of("COMPOUND TRIGGER");
+        }
         TriggerScope otherScope = scope == TriggerScope.ROW ? TriggerScope.STATEMENT : TriggerScope.ROW;
-        if (written(dialect, table, name, body, timing, otherScope, when, event).isPresent()) {
+        if (written(dialect, table, name, body, timing, otherScope, when, events).isPresent()) {
             return Optional.of(scope.forEachClause());
         }
-        if (when != null && written(dialect, table, name, body, timing, scope, null, event).isPresent()) {
+        if (when != null && written(dialect, table, name, body, timing, scope, null, events).isPresent()) {
             return Optional.of("WHEN " + when);
         }
         return Optional.of("CREATE TRIGGER");
@@ -236,19 +242,20 @@ public final class CwmSchemaMapper {
      * default of SQL. SQL Server, whose triggers fire once per statement, is such a dialect.
      * {@code false} for a statement trigger, for a trigger without body, and where the dialect refuses
      * the trigger as a row trigger or as a statement trigger: one with row triggers only, as MySQL
-     * and MariaDB, writes no statement trigger, so it writes no row trigger as one.
+     * and MariaDB, writes no statement trigger, so it writes no row trigger as one. {@code false} for a
+     * compound trigger too, whose timing points say how often each section runs.
      */
     public static boolean rowTriggerWrittenPerStatement(Dialect dialect, TableReference table, Trigger trigger,
             String name) {
         String body = triggerBody(trigger);
-        if (body == null || triggerScope(trigger) != TriggerScope.ROW) {
+        TriggerTiming timing = triggerTiming(trigger);
+        if (body == null || triggerScope(trigger) != TriggerScope.ROW || timing == TriggerTiming.COMPOUND) {
             return false;
         }
-        TriggerTiming timing = triggerTiming(trigger);
         String when = triggerWhen(trigger);
-        TriggerEvent event = triggerEvent(trigger);
-        return writtenAlike(written(dialect, table, name, body, timing, TriggerScope.ROW, when, event),
-                written(dialect, table, name, body, timing, TriggerScope.STATEMENT, when, event));
+        List<TriggerEvent> events = triggerEvents(trigger);
+        return writtenAlike(written(dialect, table, name, body, timing, TriggerScope.ROW, when, events),
+                written(dialect, table, name, body, timing, TriggerScope.STATEMENT, when, events));
     }
 
     /**
@@ -266,9 +273,9 @@ public final class CwmSchemaMapper {
         }
         TriggerScope scope = triggerScope(trigger);
         String when = triggerWhen(trigger);
-        TriggerEvent event = triggerEvent(trigger);
-        return writtenAlike(written(dialect, table, name, body, TriggerTiming.BEFORE, scope, when, event),
-                written(dialect, table, name, body, TriggerTiming.AFTER, scope, when, event));
+        List<TriggerEvent> events = triggerEvents(trigger);
+        return writtenAlike(written(dialect, table, name, body, TriggerTiming.BEFORE, scope, when, events),
+                written(dialect, table, name, body, TriggerTiming.AFTER, scope, when, events));
     }
 
     /**
@@ -286,9 +293,9 @@ public final class CwmSchemaMapper {
         }
         TriggerTiming timing = triggerTiming(trigger);
         TriggerScope scope = triggerScope(trigger);
-        TriggerEvent event = triggerEvent(trigger);
-        return writtenAlike(written(dialect, table, name, body, timing, scope, when, event),
-                written(dialect, table, name, body, timing, scope, null, event));
+        List<TriggerEvent> events = triggerEvents(trigger);
+        return writtenAlike(written(dialect, table, name, body, timing, scope, when, events),
+                written(dialect, table, name, body, timing, scope, null, events));
     }
 
     /**
@@ -296,9 +303,9 @@ public final class CwmSchemaMapper {
      * empty where it refuses the trigger in this form: what it refuses, it does not write.
      */
     private static Optional<List<String>> written(Dialect dialect, TableReference table, String name, String body,
-            TriggerTiming timing, TriggerScope scope, String when, TriggerEvent event) {
+            TriggerTiming timing, TriggerScope scope, String when, List<TriggerEvent> events) {
         try {
-            return Optional.of(createTrigger(dialect, table, name, body, timing, scope, when, event));
+            return Optional.of(createTrigger(dialect, table, name, body, timing, scope, when, events));
         } catch (UnsupportedOperationException refused) {
             return Optional.empty();
         }
@@ -309,21 +316,40 @@ public final class CwmSchemaMapper {
         return asInTheModel.isPresent() && asInTheModel.equals(otherForm);
     }
 
-    /** The statements of a trigger named {@code name}, with the timing, orientation, condition and event given. */
+    /**
+     * The statements of a trigger named {@code name}, with the timing, orientation, condition and events given: a
+     * compound trigger with all its events, any other with the first.
+     */
     private static List<String> createTrigger(Dialect dialect, TableReference table, String name, String body,
-            TriggerTiming timing, TriggerScope scope, String when, TriggerEvent event) {
+            TriggerTiming timing, TriggerScope scope, String when, List<TriggerEvent> events) {
+        if (timing == TriggerTiming.COMPOUND) {
+            return List.of(dialect.ddlGenerator().createCompoundTrigger(name, events, table, when, body, false));
+        }
         String schemaName = table.schema().map(s -> s.name()).orElse(null);
         List<String> out = new ArrayList<>();
         Optional<String> proc = dialect.ddlGenerator().createTriggerProcedure(triggerFunctionName(name), schemaName,
                 body);
         if (proc.isPresent()) {
             out.add(proc.get());
-            out.add(dialect.ddlGenerator().createTriggerUsingProcedure(name, schemaName, timing, event, table, scope,
-                    when, triggerFunctionName(name)));
+            out.add(dialect.ddlGenerator().createTriggerUsingProcedure(name, schemaName, timing, events.get(0), table,
+                    scope, when, triggerFunctionName(name)));
         } else {
-            out.add(dialect.ddlGenerator().createTrigger(name, timing, event, table, scope, when, body));
+            out.add(dialect.ddlGenerator().createTrigger(name, timing, events.get(0), table, scope, when, body));
         }
         return out;
+    }
+
+    /**
+     * The statement that creates the procedure keeping the body of {@code trigger}, named {@code name}, where the
+     * dialect keeps the body of a trigger in a procedure of its own. Empty for a compound trigger, whose body is its
+     * timing points, which no procedure holds, and for a trigger without body.
+     */
+    public static Optional<String> triggerProcedure(Dialect dialect, Trigger trigger, String name, String schemaName) {
+        String body = triggerBody(trigger);
+        if (body == null || Triggers.isCompound(trigger)) {
+            return Optional.empty();
+        }
+        return dialect.ddlGenerator().createTriggerProcedure(triggerFunctionName(name), schemaName, body);
     }
 
     /**
@@ -348,8 +374,7 @@ public final class CwmSchemaMapper {
         }
         String schemaName = table.schema().map(s -> s.name()).orElse(null);
         List<String> out = new ArrayList<>(dialect.ddlGenerator().dropTriggerOnTable(name, table, ifExists));
-        if (dialect.ddlGenerator().createTriggerProcedure(triggerFunctionName(name), schemaName,
-                triggerBody(trigger)).isPresent()) {
+        if (triggerProcedure(dialect, trigger, name, schemaName).isPresent()) {
             dialect.ddlGenerator().dropProcedure(triggerFunctionName(name), schemaName, ifExists).ifPresent(out::add);
         }
         return out;
@@ -390,14 +415,28 @@ public final class CwmSchemaMapper {
         return (cond == null || cond.isBlank()) ? null : cond;
     }
 
-    /** BEFORE or AFTER, the only timings CWM knows. */
+    /**
+     * BEFORE or AFTER, the only timings CWM knows; COMPOUND for a compound trigger
+     * ({@link Triggers#isCompound}), whatever its {@code conditionTiming}.
+     */
     public static TriggerTiming triggerTiming(Trigger t) {
+        if (Triggers.isCompound(t)) {
+            return TriggerTiming.COMPOUND;
+        }
         return t.getConditionTiming() == ConditionTimingType.AFTER ? TriggerTiming.AFTER : TriggerTiming.BEFORE;
     }
 
     /** INSERT, UPDATE or DELETE. */
     public static TriggerEvent triggerEvent(Trigger t) {
-        EventManipulationType event = t.getEventManipulation();
+        return event(t.getEventManipulation());
+    }
+
+    /** The events of {@code t}: those a compound trigger names ({@link Triggers#events}), else its one. */
+    public static List<TriggerEvent> triggerEvents(Trigger t) {
+        return Triggers.events(t).stream().map(CwmSchemaMapper::event).toList();
+    }
+
+    private static TriggerEvent event(EventManipulationType event) {
         return switch (event == null ? EventManipulationType.INSERT : event) {
         case INSERT -> TriggerEvent.INSERT;
         case UPDATE -> TriggerEvent.UPDATE;

@@ -640,10 +640,9 @@ public final class DdlGeneratorImpl implements DdlGenerator {
             }
             for (Table table : Schemas.tables(schema)) {
                 for (Trigger trigger : table.getTrigger()) {
-                    String body = CwmSchemaMapper.triggerBody(trigger);
-                    String procedure = CwmSchemaMapper.triggerFunctionName(name(trigger));
-                    if (body != null && procedure.equals(routine.getName()) && dialect.ddlGenerator()
-                            .createTriggerProcedure(procedure, schemaName(routine), body).isPresent()) {
+                    String name = name(trigger);
+                    if (CwmSchemaMapper.triggerFunctionName(name).equals(routine.getName()) && CwmSchemaMapper
+                            .triggerProcedure(dialect, trigger, name, schemaName(routine)).isPresent()) {
                         return true;
                     }
                 }

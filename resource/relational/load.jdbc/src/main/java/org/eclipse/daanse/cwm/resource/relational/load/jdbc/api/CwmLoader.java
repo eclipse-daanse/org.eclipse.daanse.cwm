@@ -37,7 +37,10 @@ import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
  * A table of a database without schemas is put into a schema without name. A
  * materialized view is a {@code View}, read-only and tagged
  * {@code RelationalRules.MATERIALIZED_TAG}; a system or temporary table says so
- * in {@code Table.isSystem} and {@code Table.isTemporary}.
+ * in {@code Table.isSystem} and {@code Table.isTemporary}. A trigger of several
+ * events is one {@code Trigger} per event, named {@code <trigger>_<EVENT>}; an
+ * Oracle compound trigger stays one, tagged {@code RelationalRules.COMPOUND_TAG}
+ * with its events.
  * </p>
  *
  * <p>
