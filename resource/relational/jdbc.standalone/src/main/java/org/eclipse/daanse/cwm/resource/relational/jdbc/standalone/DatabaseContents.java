@@ -9,6 +9,8 @@
  */
 package org.eclipse.daanse.cwm.resource.relational.jdbc.standalone;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
@@ -58,8 +60,8 @@ import org.eclipse.daanse.cwm.resource.relational.ddl.api.DdlSettings;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.JdbcToCwmConfig;
 import org.eclipse.daanse.sql.dialect.api.Dialect;
 import org.eclipse.daanse.sql.jdbc.api.MetadataProvider;
+import org.eclipse.daanse.sql.jdbc.api.MetadataProviders;
 import org.eclipse.daanse.sql.jdbc.api.schema.DatabasePrincipal;
-import org.eclipse.daanse.sql.jdbc.metadata.MetadataProviders;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 
@@ -114,6 +116,8 @@ import org.eclipse.emf.ecore.util.EcoreUtil;
  */
 final class DatabaseContents {
 
+    private static final Logger LOGGER = System.getLogger(DatabaseContents.class.getName());
+
     private final Connection connection;
     private final DatabaseMetaData metaData;
     private final DdlSettings settings;
@@ -150,6 +154,13 @@ final class DatabaseContents {
             throws SQLException {
         Optional<MetadataProvider> provider = MetadataProviders.forConnection(connection);
         Set<String> parties = null;
+        if (provider.isEmpty() && LOGGER.isLoggable(Level.WARNING)) {
+            Optional<String> module = CwmJdbcImport.providerModule(connection.getMetaData());
+            if (module.isPresent()) {
+                LOGGER.log(Level.WARNING, "no metadata provider for {0}: add {1}; roles and users taken as present",
+                        connection.getMetaData().getDatabaseProductName(), module.get());
+            }
+        }
         if (provider.isPresent()) {
             parties = provider.get().getAllPrincipals(connection)
                     .map(all -> {

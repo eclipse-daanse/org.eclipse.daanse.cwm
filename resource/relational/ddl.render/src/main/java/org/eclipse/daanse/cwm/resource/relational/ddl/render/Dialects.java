@@ -17,21 +17,23 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 import org.eclipse.daanse.sql.dialect.api.Dialect;
+import org.eclipse.daanse.sql.dialect.api.DialectFactories;
+import org.eclipse.daanse.sql.dialect.api.DialectFactory;
 import org.eclipse.daanse.sql.dialect.api.DialectInitData;
 import org.eclipse.daanse.sql.dialect.db.common.AnsiDialect;
-import org.eclipse.daanse.sql.dialect.db.duckdb.DuckDbDialect;
-import org.eclipse.daanse.sql.dialect.db.h2.H2Dialect;
-import org.eclipse.daanse.sql.dialect.db.mariadb.MariaDBDialect;
-import org.eclipse.daanse.sql.dialect.db.mssqlserver.MicrosoftSqlServerDialect;
-import org.eclipse.daanse.sql.dialect.db.mysql.MySqlDialect;
-import org.eclipse.daanse.sql.dialect.db.oracle.OracleDialect;
-import org.eclipse.daanse.sql.dialect.db.postgresql.PostgreSqlDialect;
 
 /**
  * Resolves dialect ids to offline {@link Dialect} instances (no JDBC connection needed), and finds
  * the id of the dialect of a database a connection leads to.
+ *
+ * <p>
+ * Each dialect but ANSI comes from the module of its database, {@link #module(String)}, through
+ * {@link DialectFactories}; without that module on the class path it fails with an
+ * {@link IllegalStateException} naming the module.
+ * </p>
  */
 public final class Dialects {
 
@@ -50,12 +52,26 @@ public final class Dialects {
     private static final Map<String, String> ALIASES = Map.of("sql99", "ansi", "postgres", "postgresql", "pg",
             "postgresql", "mssql", "sqlserver", "mssqlserver", "sqlserver");
 
+    /** The display name of each dialect. */
+    private static final Map<String, String> NAMES = Map.of("ansi", "ANSI", "postgresql", "PostgreSQL", "mysql",
+            "MySQL", "mariadb", "MariaDB", "oracle", "Oracle", "sqlserver", "SQL Server", "h2", "H2", "duckdb",
+            "DuckDB");
+
+    /** The product name each database's driver reports; it picks the dialect factory. */
+    private static final Map<String, String> PRODUCTS = Map.of("postgresql", "PostgreSQL", "mysql", "MySQL",
+            "mariadb", "MariaDB", "oracle", "Oracle", "sqlserver", "Microsoft SQL Server", "h2", "H2", "duckdb",
+            "DuckDB");
+
     /** The default set: ANSI, PostgreSQL, MySQL, MariaDB, Oracle, SQL Server. */
     public static List<NamedDialect> defaults() {
         return of(List.of("ansi", "postgresql", "mysql", "mariadb", "oracle", "sqlserver"));
     }
 
-    /** Resolve the given dialect ids; unknown ids are skipped. */
+    /**
+     * Resolve the given dialect ids; unknown ids are skipped.
+     *
+     * @throws IllegalStateException for a known id whose module is not on the class path, naming it
+     */
     public static List<NamedDialect> of(List<String> ids) {
         List<NamedDialect> out = new ArrayList<>();
         for (String id : ids) {
@@ -72,6 +88,7 @@ public final class Dialects {
      * {@code pg}, {@code mssql}, {@code mssqlserver}).
      *
      * @throws IllegalArgumentException for an unknown id, naming the known ones
+     * @throws IllegalStateException    when its module is not on the class path, naming it
      */
     public static NamedDialect require(String id) {
         return named(id(id));
@@ -141,27 +158,50 @@ public final class Dialects {
         return Optional.empty();
     }
 
+    /**
+     * {@return the module that holds the dialect of {@code id} and, for a database, its metadata
+     * provider} That is {@code org.eclipse.daanse.sql.dialect.db.<id>}, with {@code mssqlserver} for
+     * {@code sqlserver} and {@code common} for {@code ansi}.
+     *
+     * @param id a dialect id or alias
+     * @throws IllegalArgumentException for an unknown id, naming the known ones
+     */
+    public static String module(String id) {
+        String canonical = id(id);
+        return "org.eclipse.daanse.sql.dialect.db." + switch (canonical) {
+            case "ansi" -> "common";
+            case "sqlserver" -> "mssqlserver";
+            default -> canonical;
+        };
+    }
+
     static NamedDialect named(String id) {
-        // construct offline (no JDBC connection); MySQL/MariaDB use backtick identifier quoting,
-        // the rest the ANSI double-quote (a single symmetric quote string — SQL Server's asymmetric
-        // [ ] brackets can't be expressed that way, so it stays ANSI offline). Dialects still differ
-        // in type mapping and capabilities.
         String canonical;
         try {
             canonical = id(id);
         } catch (IllegalArgumentException unknown) {
             return null;
         }
-        return switch (canonical) {
-            case "ansi" -> new NamedDialect("ANSI", new AnsiDialect());
-            case "postgresql" -> new NamedDialect("PostgreSQL", new PostgreSqlDialect());
-            case "mysql" -> new NamedDialect("MySQL", new MySqlDialect(quote("`")));
-            case "mariadb" -> new NamedDialect("MariaDB", new MariaDBDialect(quote("`")));
-            case "oracle" -> new NamedDialect("Oracle", new OracleDialect());
-            case "sqlserver" -> new NamedDialect("SQL Server", new MicrosoftSqlServerDialect());
-            case "h2" -> new NamedDialect("H2", new H2Dialect());
-            default -> new NamedDialect("DuckDB", new DuckDbDialect());
+        return named(canonical, DialectFactories::forProductName);
+    }
+
+    /** ANSI aside, made by the factory {@code factories} finds for the database's product name. */
+    static NamedDialect named(String canonical, Function<String, Optional<DialectFactory>> factories) {
+        String name = NAMES.get(canonical);
+        if ("ansi".equals(canonical)) {
+            return new NamedDialect(name, new AnsiDialect());
+        }
+        DialectFactory factory = factories.apply(PRODUCTS.get(canonical)).orElseThrow(
+                () -> new IllegalStateException("no dialect for " + name + ": add " + module(canonical)));
+        // construct offline (no JDBC connection); MySQL/MariaDB use backtick identifier quoting,
+        // the rest the ANSI double-quote (a single symmetric quote string — SQL Server's asymmetric
+        // [ ] brackets can't be expressed that way, so it stays ANSI offline). Dialects still differ
+        // in type mapping and capabilities.
+        DialectInitData init = switch (canonical) {
+            case "mysql", "mariadb" -> quote("`");
+            default -> DialectInitData.ansiDefaults();
         };
+        return new NamedDialect(name, factory.createDialect(init));
     }
 
     private static DialectInitData quote(String q) {

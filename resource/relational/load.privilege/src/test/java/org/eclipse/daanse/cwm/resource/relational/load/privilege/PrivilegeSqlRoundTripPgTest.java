@@ -44,7 +44,7 @@ import org.eclipse.daanse.sql.dialect.db.postgresql.PostgreSqlDialect;
 import org.eclipse.daanse.sql.jdbc.api.DatabaseService;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
 import org.eclipse.daanse.sql.jdbc.impl.DatabaseServiceImpl;
-import org.eclipse.daanse.sql.jdbc.metadata.PostgreSqlMetadataProvider;
+import org.eclipse.daanse.sql.dialect.db.postgresql.metadata.PostgreSqlMetadataProvider;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

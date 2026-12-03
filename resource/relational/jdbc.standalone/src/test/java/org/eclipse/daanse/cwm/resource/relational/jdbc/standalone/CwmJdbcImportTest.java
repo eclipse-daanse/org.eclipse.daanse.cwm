@@ -12,9 +12,11 @@ package org.eclipse.daanse.cwm.resource.relational.jdbc.standalone;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
@@ -37,6 +39,7 @@ import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.JdbcToCwmConfig;
 import org.eclipse.daanse.jdbc.datasource.testkit.api.ActiveDatabase;
 import org.eclipse.daanse.jdbc.datasource.testkit.postgresql.PostgresDatabaseProvider;
 import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
+import org.eclipse.daanse.sql.jdbc.api.MetadataScopeException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -206,6 +209,42 @@ class CwmJdbcImportTest {
             assertThat(Schemas.tables(Catalogs.schemas(mine).get(0))).extracting(Table::getName)
                     .containsExactly("ITEM");
         }
+    }
+
+    /**
+     * Oracle's module is not on this test class path, so a strict read in {@code DATABASE} fails
+     * before reading anything, naming the module. The connection answers only its product name and
+     * URL.
+     */
+    @Test
+    void aStrictReadWithoutTheModuleOfTheDatabaseFailsNamingIt() throws SQLException {
+        Connection oracle = connection("Oracle", "jdbc:oracle:thin:@//db:1521/FREEPDB1");
+
+        assertThatThrownBy(() -> CwmJdbcImport.load(oracle, config().withStrictScope(true)))
+                .isInstanceOf(MetadataScopeException.class)
+                .hasMessageContaining("may not read the metadata in scope DATABASE, only in scope USER")
+                .hasMessageEndingWith("needs the metadata provider of org.eclipse.daanse.sql.dialect.db.oracle"
+                        + " on the class path");
+        assertThat(CwmJdbcImport.providerModule(oracle.getMetaData()))
+                .contains("org.eclipse.daanse.sql.dialect.db.oracle");
+    }
+
+    /** A connection whose metadata report {@code product} at {@code url}, and nothing else. */
+    private static Connection connection(String product, String url) {
+        ClassLoader loader = CwmJdbcImportTest.class.getClassLoader();
+        DatabaseMetaData metaData = (DatabaseMetaData) Proxy.newProxyInstance(loader,
+                new Class<?>[] { DatabaseMetaData.class }, (proxy, method, args) -> switch (method.getName()) {
+                case "getDatabaseProductName" -> product;
+                case "getURL" -> url;
+                default -> throw new UnsupportedOperationException(method.getName());
+                });
+        return (Connection) Proxy.newProxyInstance(loader, new Class<?>[] { Connection.class },
+                (proxy, method, args) -> {
+                    if (method.getName().equals("getMetaData")) {
+                        return metaData;
+                    }
+                    throw new UnsupportedOperationException(method.getName());
+                });
     }
 
     @Test

@@ -66,6 +66,19 @@
       <version>2.0.0.1</version>
       <scope>runtime</scope>
     </dependency>
+    <!-- the dialect and the metadata provider of each database -->
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.sql.dialect.db.postgresql</artifactId>
+      <version>${jdbc-db.version}</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.sql.dialect.db.duckdb</artifactId>
+      <version>${jdbc-db.version}</version>
+      <scope>runtime</scope>
+    </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter-api</artifactId>

@@ -12,11 +12,70 @@ side. It is the core of the Maven goals [`cwm-jdbc:import`](../../../maven/jdbc/
 
 - Reads with [`load.jdbc`](../load.jdbc) and [`load.privilege`](../load.privilege) on the metadata
   snapshot of the Daanse SQL library, through the metadata provider of the database product.
+- Brings no database: the dialect and the metadata provider of each database come from its module
+  of the Daanse SQL library, which the application names beside the driver, see
+  [Databases](#databases).
 - Writes with [`ddl.render`](../ddl.render): the statements are those `cwm-ddl:generate` writes
   into its script files for the same model, selection and settings.
 - Brings [`emf/standalone.impl`](../../../emf/standalone.impl/README.md) for reading and writing the XMI.
 - What a database spells its own way after a round trip is let pass by the tolerances of the
   [`diff`](../diff) module, `Tolerance.roundTrip(dialect)`.
+
+## Databases
+
+Each database the application reads or writes needs its module of the Daanse SQL library on the
+class path, `org.eclipse.daanse.sql.dialect.db.<x>`, with its JDBC driver. The module holds the
+dialect the DDL is written in and the metadata provider that reads the database whole; both are
+found by the product name the driver reports. An application that reads and writes Oracle names:
+
+```xml
+<dependency>
+  <groupId>org.eclipse.daanse</groupId>
+  <artifactId>org.eclipse.daanse.cwm.resource.relational.jdbc.standalone</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+</dependency>
+<dependency>
+  <groupId>org.eclipse.daanse</groupId>
+  <artifactId>org.eclipse.daanse.sql.dialect.db.oracle</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+  <scope>runtime</scope>
+</dependency>
+<dependency>
+  <groupId>com.oracle.database.jdbc</groupId>
+  <artifactId>ojdbc11</artifactId>
+  <version>23.26.4.0.0</version>
+  <scope>runtime</scope>
+</dependency>
+<dependency>
+  <groupId>org.slf4j</groupId>
+  <artifactId>slf4j-simple</artifactId>
+  <version>2.0.20</version>
+  <scope>runtime</scope>
+</dependency>
+```
+
+| Database | Module | Driver |
+| --- | --- | --- |
+| PostgreSQL | `org.eclipse.daanse.sql.dialect.db.postgresql` | `org.postgresql:postgresql` |
+| Oracle | `org.eclipse.daanse.sql.dialect.db.oracle` | `com.oracle.database.jdbc:ojdbc11` |
+| SQL Server | `org.eclipse.daanse.sql.dialect.db.mssqlserver` | `com.microsoft.sqlserver:mssql-jdbc` |
+| MySQL | `org.eclipse.daanse.sql.dialect.db.mysql` | `com.mysql:mysql-connector-j` |
+| MariaDB | `org.eclipse.daanse.sql.dialect.db.mariadb` | `org.mariadb.jdbc:mariadb-java-client` |
+| H2 | `org.eclipse.daanse.sql.dialect.db.h2` | `com.h2database:h2` |
+| DuckDB | `org.eclipse.daanse.sql.dialect.db.duckdb` | `org.duckdb:duckdb_jdbc` |
+
+Without the module of its database the import reads the JDBC metadata alone, as far as the driver
+shows them to the user, and warns, naming the module to add:
+
+```text
+WARNING: no metadata provider for Oracle: add org.eclipse.daanse.sql.dialect.db.oracle; reading the JDBC metadata alone
+```
+
+A strict read in scope `DATABASE` (`withStrictScope(true)`) fails instead, before anything is read,
+with a `MetadataScopeException` that names the module: the JDBC metadata show what the user sees,
+not the whole database. The export needs the dialect and fails without it, with an
+`IllegalStateException`: `no dialect for Oracle: add org.eclipse.daanse.sql.dialect.db.oracle`.
+A database no module knows is read through the JDBC metadata without a warning.
 
 ## Example
 
@@ -89,7 +148,8 @@ at INFO how many schemas were not read, at DEBUG which.
 - **Dialect.** `Dialects.forConnection` maps the product name the database reports (the URL as
   fallback) to a dialect id: `postgresql`, `mysql`, `mariadb`, `oracle`, `sqlserver`, `h2`,
   `duckdb`; another database is an error that names the known ids. `ExportSettings.withDialect`
-  names one instead.
+  names one instead. The dialect comes from the module of the database, see
+  [Databases](#databases).
 - **Drop first.** With `dropFirst` the drop script of the same model runs before the create script,
   written with `IF EXISTS`, so an export runs again and again. `IF EXISTS` alone does not do it:
   `REVOKE` and `DROP ROLE` have no such clause, nor have `DROP CONSTRAINT` and `DROP INDEX` in

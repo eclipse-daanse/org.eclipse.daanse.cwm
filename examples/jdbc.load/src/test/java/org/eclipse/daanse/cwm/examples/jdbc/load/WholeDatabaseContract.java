@@ -45,7 +45,7 @@ import org.eclipse.daanse.cwm.resource.relational.jdbc.standalone.CwmJdbcImport;
 import org.eclipse.daanse.sql.jdbc.api.MetadataProvider;
 import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
 import org.eclipse.daanse.sql.jdbc.api.MetadataScopeException;
-import org.eclipse.daanse.sql.jdbc.metadata.MetadataProviders;
+import org.eclipse.daanse.sql.jdbc.api.MetadataProviders;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

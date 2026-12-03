@@ -40,6 +40,7 @@ import org.eclipse.daanse.sql.model.schema.TableReference;
 import org.eclipse.daanse.sql.jdbc.impl.DatabaseServiceImpl;
 import org.eclipse.daanse.sql.dialect.api.Dialect;
 import org.eclipse.daanse.sql.dialect.db.postgresql.PostgreSqlDialect;
+import org.eclipse.daanse.sql.dialect.db.postgresql.metadata.PostgreSqlMetadataProvider;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -101,7 +102,7 @@ class CwmDiffCompositeKeyPgTest {
             executeAll(new DdlGeneratorFactoryImpl().create(dialect).createSchema(oldSchema));
 
             // Composite PK + composite FK survive emit.
-            MetaInfo before = DB_SERVICE.createMetaInfo(connection, new org.eclipse.daanse.sql.jdbc.metadata.PostgreSqlMetadataProvider());
+            MetaInfo before = DB_SERVICE.createMetaInfo(connection, new PostgreSqlMetadataProvider());
             assertThat(MigrationVerifier.primaryKeyColumns(before.structureInfo(), schemaName, "ORDER_LINES"))
                     .containsExactly("ORDER_ID", "LINE_NO");
             ImportedKeyFacts beforeFk = MigrationVerifier.foreignKeysOf(
@@ -115,7 +116,7 @@ class CwmDiffCompositeKeyPgTest {
             List<String> migration = new MigrationEmitterImpl(new DdlGeneratorFactoryImpl()).emit(ChangePlanner.create().plan(diff), dialect);
             executeAll(migration);
 
-            MetaInfo after = DB_SERVICE.createMetaInfo(connection, new org.eclipse.daanse.sql.jdbc.metadata.PostgreSqlMetadataProvider());
+            MetaInfo after = DB_SERVICE.createMetaInfo(connection, new PostgreSqlMetadataProvider());
             StructureInfo si = after.structureInfo();
             assertThat(MigrationVerifier.primaryKeyColumns(si, schemaName, "ORDER_LINES"))
                     .containsExactly("ORDER_ID", "LINE_NO");

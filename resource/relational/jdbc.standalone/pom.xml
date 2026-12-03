@@ -42,15 +42,11 @@
       <artifactId>org.eclipse.daanse.cwm.resource.relational.load.privilege</artifactId>
       <version>${project.version}</version>
     </dependency>
-    <!-- the snapshot: DatabaseService implementation and the metadata providers per database -->
+    <!-- the snapshot: the DatabaseService implementation; the metadata provider and the dialect of a
+        database come from its module, org.eclipse.daanse.sql.dialect.db.<x>, which the application names -->
     <dependency>
       <groupId>org.eclipse.daanse</groupId>
       <artifactId>org.eclipse.daanse.sql.jdbc.impl</artifactId>
-      <version>${jdbc-db.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.eclipse.daanse</groupId>
-      <artifactId>org.eclipse.daanse.sql.jdbc.metadata</artifactId>
       <version>${jdbc-db.version}</version>
     </dependency>
     <!-- the DDL of a model per dialect, and the dialect of a connection -->
@@ -99,6 +95,12 @@
       <version>1.21.4</version>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.sql.dialect.db.postgresql</artifactId>
+      <version>${jdbc-db.version}</version>
+      <scope>test</scope>
+    </dependency>
     <!-- test: MySQL in a container, which has no IF EXISTS for DROP CONSTRAINT and DROP INDEX -->
     <dependency>
       <groupId>org.eclipse.daanse</groupId>
@@ -118,6 +120,12 @@
       <version>1.21.4</version>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.sql.dialect.db.mysql</artifactId>
+      <version>${jdbc-db.version}</version>
+      <scope>test</scope>
+    </dependency>
     <!-- test: in-process databases to import from and export into -->
     <dependency>
       <groupId>com.h2database</groupId>
@@ -129,6 +137,18 @@
       <groupId>org.duckdb</groupId>
       <artifactId>duckdb_jdbc</artifactId>
       <version>2.0.0.1</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.sql.dialect.db.h2</artifactId>
+      <version>${jdbc-db.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.sql.dialect.db.duckdb</artifactId>
+      <version>${jdbc-db.version}</version>
       <scope>test</scope>
     </dependency>
     <!-- test: what was written compared with what is read back -->

@@ -35,6 +35,12 @@ there instead. The connection stays open.
 | `LoadDatabase` | `config(catalogName, rules, scope)` is the configuration of a catalog of what the rules select, read in a scope; `load(connection, catalogName, rules, scope)` reads with it, the call every test makes. `SHOP_RULES` are the rules of the shop in Oracle's spelling. `main` reads a database and saves the catalog. |
 | `Inventory` | `of(catalog)` lists what a catalog holds, one sorted list per kind, and the scope it was read in; `print` writes it to the console. The tests compare inventories. |
 
+Beside `jdbc.standalone` the POM names, for each of the five databases, its JDBC driver and its
+module of the Daanse SQL library, `org.eclipse.daanse.sql.dialect.db.<x>`, which holds the metadata
+provider. Without the module the import reads the JDBC metadata alone and warns, naming the module
+to add; see [Databases](../../resource/relational/jdbc.standalone/README.md#databases) of
+`jdbc.standalone`.
+
 ## Two scopes
 
 | Scope | The catalog holds |
@@ -67,7 +73,7 @@ of the schema `mysql` alone is not enough: such a reader sees no schema it holds
 and is read in `USER`. Unlike the rights on Oracle and SQL Server, these let the reader read every
 row of every table as well, and on MariaDB run every routine; neither database has a right that
 shows the whole structure without them. Which right shows what, and on which versions, says the
-README of the metadata providers in `jdbc/metadata` of the Daanse SQL library.
+README of the database modules in `dialect/db` of the Daanse SQL library.
 
 ### A connection that may not read the whole database
 

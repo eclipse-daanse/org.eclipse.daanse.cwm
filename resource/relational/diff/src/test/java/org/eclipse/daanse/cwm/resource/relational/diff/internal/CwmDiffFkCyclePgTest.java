@@ -39,6 +39,7 @@ import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
 import org.eclipse.daanse.sql.jdbc.impl.DatabaseServiceImpl;
 import org.eclipse.daanse.sql.dialect.api.Dialect;
 import org.eclipse.daanse.sql.dialect.db.postgresql.PostgreSqlDialect;
+import org.eclipse.daanse.sql.dialect.db.postgresql.metadata.PostgreSqlMetadataProvider;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -92,7 +93,7 @@ class CwmDiffFkCyclePgTest {
             // Create both sides of the cycle.
             executeAll(new DdlGeneratorFactoryImpl().create(dialect).createSchema(oldSchema));
 
-            MetaInfo before = DB_SERVICE.createMetaInfo(connection, new org.eclipse.daanse.sql.jdbc.metadata.PostgreSqlMetadataProvider());
+            MetaInfo before = DB_SERVICE.createMetaInfo(connection, new PostgreSqlMetadataProvider());
             ImportedKeyFacts userFk = MigrationVerifier
                     .foreignKeysOf(before.structureInfo(), schemaName, "USERS").get(0);
             assertThat(userFk.referencedTable()).isEqualTo("ROLES");
@@ -107,7 +108,7 @@ class CwmDiffFkCyclePgTest {
                     .emit(ChangePlanner.create().plan(diff), dialect, DdlSettings.defaults().withCascade(true));
             executeAll(migration);
 
-            MetaInfo after = DB_SERVICE.createMetaInfo(connection, new org.eclipse.daanse.sql.jdbc.metadata.PostgreSqlMetadataProvider());
+            MetaInfo after = DB_SERVICE.createMetaInfo(connection, new PostgreSqlMetadataProvider());
             assertThat(MigrationVerifier
                     .tableNames(after.structureInfo(), schemaName,
                             org.eclipse.daanse.sql.model.schema.TableReference.TYPE_TABLE))
