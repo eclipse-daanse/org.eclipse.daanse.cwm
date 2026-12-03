@@ -322,6 +322,19 @@ class CwmLoaderSnapshotTest {
                 .contains(RelationalNames.SCOPE_DATABASE);
     }
 
+    /** A snapshot that names no scope claims no more than what the user sees. */
+    @Test
+    void aSnapshotThatNamesNoScopeIsTaggedUser() {
+        Catalog unnamed = load(shop().scopes(null, null));
+        Catalog asked = load(shop().scopes(MetadataScope.DATABASE, null));
+
+        assertThat(TaggedValues.value(unnamed, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_USER);
+        assertThat(TaggedValues.find(unnamed, RelationalNames.REQUESTED_SCOPE_TAG)).isEmpty();
+        assertThat(TaggedValues.value(asked, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_USER);
+        assertThat(TaggedValues.value(asked, RelationalNames.REQUESTED_SCOPE_TAG))
+                .contains(RelationalNames.SCOPE_DATABASE);
+    }
+
     @Test
     void theScopeStaysWithTheCatalogCutToASelection() {
         Catalog catalog = load(shop().scopes(MetadataScope.DATABASE, MetadataScope.USER), "schema:sales",

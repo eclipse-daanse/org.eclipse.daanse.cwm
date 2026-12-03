@@ -100,7 +100,8 @@ public final class RelationalNames {
     /**
      * The tag that keeps the scope a catalog was asked for where it was read in another one: a
      * connection that may not read the whole database, asked for {@value #SCOPE_DATABASE}, is read
-     * in {@value #SCOPE_USER} as a whole, and the catalog carries {@link #SCOPE_TAG}
+     * in {@value #SCOPE_USER} as a whole, as is a database read through the JDBC metadata alone,
+     * and the catalog carries {@link #SCOPE_TAG}
      * {@value #SCOPE_USER} and this tag {@value #SCOPE_DATABASE}. A reader sets it only where the
      * two differ.
      */

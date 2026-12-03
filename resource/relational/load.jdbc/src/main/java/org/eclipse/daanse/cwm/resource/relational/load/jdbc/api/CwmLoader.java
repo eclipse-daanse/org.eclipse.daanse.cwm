@@ -50,7 +50,8 @@ import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
  * the scope it was asked for where the two differ. The scope is chosen where the
  * snapshot is taken, by the metadata provider of the scope
  * ({@code MetadataProviders.forConnection(connection, scope)}) and
- * {@code DatabaseService.createMetaInfo(connection, provider, strict)}.
+ * {@code DatabaseService.createMetaInfo(connection, provider, strict)}. A snapshot
+ * that names no scope is tagged {@code USER}.
  * </p>
  */
 public interface CwmLoader {

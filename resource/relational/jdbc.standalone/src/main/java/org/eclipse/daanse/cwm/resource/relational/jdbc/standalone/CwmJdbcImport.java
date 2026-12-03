@@ -38,6 +38,8 @@ import org.eclipse.daanse.sql.jdbc.api.SchemaFilter;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
 import org.eclipse.daanse.sql.jdbc.api.meta.StructureInfo;
 import org.eclipse.daanse.sql.jdbc.impl.DatabaseServiceImpl;
+import org.eclipse.daanse.sql.jdbc.record.meta.MetaInfoRecord;
+import org.eclipse.daanse.sql.jdbc.record.meta.StructureInfoRecord;
 
 /**
  * Loads a live database into a CWM relational {@code Catalog}: connect, take one JDBC metadata
@@ -61,7 +63,7 @@ import org.eclipse.daanse.sql.jdbc.impl.DatabaseServiceImpl;
  *
  * <p>The metadata provider of a database comes from its module, {@link Dialects#module(String)},
  * through {@link MetadataProviders}; without that module on the class path the import reads the
- * JDBC metadata alone and warns, naming the module.</p>
+ * JDBC metadata alone, in scope {@code USER}, and warns, naming the module.</p>
  *
  * <p>The import logs each of its steps at INFO: the snapshot through SLF4J, the catalog built from
  * it through {@link System.Logger}. An application that logs through SLF4J takes both into one
@@ -120,11 +122,12 @@ public final class CwmJdbcImport {
      * database, as a whole; with {@link JdbcToCwmConfig#strictScope()} the read fails instead,
      * before anything is read. The catalog says the scope it was read in, as the tagged value
      * {@code RelationalNames.SCOPE_TAG}, and the scope asked for where the two differ, as
-     * {@code RelationalNames.REQUESTED_SCOPE_TAG}. A database without a metadata provider is read
-     * through the JDBC metadata, as far as its driver shows them to the user, and its catalog says
-     * {@code DATABASE}. So is a database whose provider module is not on the class path, with a
-     * warning naming the module; a strict read in scope {@code DATABASE} fails instead, as the JDBC
-     * metadata show only what the user sees.
+     * {@code RelationalNames.REQUESTED_SCOPE_TAG}. A database without a metadata provider, one no
+     * module knows or one whose module is not on the class path, is read through the JDBC metadata,
+     * which show what the connected user sees: its catalog says {@code USER}, and {@code DATABASE}
+     * as the scope asked for where it was. A warning names the missing module, or, where
+     * {@code DATABASE} was asked for, says that there is none; a strict read in scope
+     * {@code DATABASE} fails instead, saying the same.
      * </p>
      * <p>
      * A schema the selection leaves out as a whole is not read at all: one an exclude rule matches
@@ -141,8 +144,8 @@ public final class CwmJdbcImport {
      *
      * @throws UnmatchedRulesException when an include rule matches nothing in the database
      * @throws MetadataScopeException  when the configuration is strict and the connection may not read
-     *                                 in its scope; it names the right the connection lacks, or the
-     *                                 missing provider module
+     *                                 in its scope; it names the right the connection lacks, the
+     *                                 missing provider module, or that the database has none
      */
     public static Catalog load(Connection connection, JdbcToCwmConfig config) throws SQLException {
         JdbcToCwmConfig settings = config == null ? JdbcToCwmConfig.defaults() : config;
@@ -171,12 +174,11 @@ public final class CwmJdbcImport {
         };
         MetaInfo info = provider.isPresent()
                 ? service.createMetaInfo(connection, provider.get(), settings.strictScope(), schemas)
-                : service.createMetaInfo(connection, schemas);
+                : inUserScope(service.createMetaInfo(connection, schemas), settings.scope());
         if (logged) {
             StructureInfo structure = info.structureInfo();
-            // a snapshot read through the JDBC metadata alone names no scope; its catalog says DATABASE
-            LOGGER.log(Level.INFO, "snapshot read in scope {0}, asked for {1}", scopeOrDatabase(structure.scope()),
-                    scopeOrDatabase(structure.requestedScope()));
+            LOGGER.log(Level.INFO, "snapshot read in scope {0}, asked for {1}", structure.scope(),
+                    structure.requestedScope());
             if (selected != SchemaFilter.EVERY_SCHEMA) {
                 LOGGER.log(Level.INFO, "{0,number,#} schemas not read, the selection leaves them out", notRead.size());
                 LOGGER.log(Level.DEBUG, "schemas not read: {0}", notRead);
@@ -188,26 +190,32 @@ public final class CwmJdbcImport {
     }
 
     /**
-     * Warns, naming the missing module, or fails a strict read in scope {@code DATABASE}; silent for
-     * a database no module knows.
+     * Fails a strict read in scope {@code DATABASE}, naming the missing module or that there is none;
+     * otherwise warns, naming the module, and for a database no module knows only where
+     * {@code DATABASE} was asked for.
      */
     private static void providerMissing(Connection connection, JdbcToCwmConfig settings) throws SQLException {
-        boolean strict = settings.strictScope() && settings.scope() == MetadataScope.DATABASE;
+        boolean whole = settings.scope() == MetadataScope.DATABASE;
+        boolean strict = settings.strictScope() && whole;
         if (!strict && !LOGGER.isLoggable(Level.WARNING)) {
             return;
         }
         DatabaseMetaData metaData = connection.getMetaData();
         String product = metaData.getDatabaseProductName();
         Optional<String> module = providerModule(metaData);
-        if (module.isEmpty()) {
-            return;
-        }
         if (strict) {
             throw new MetadataScopeException(product, MetadataScope.DATABASE, MetadataScope.USER,
-                    "the metadata provider of " + module.get() + " on the class path");
+                    module.map(m -> "the metadata provider of " + m + " on the class path")
+                            .orElse("a metadata provider, and there is none for " + product));
         }
-        LOGGER.log(Level.WARNING, "no metadata provider for {0}: add {1}; reading the JDBC metadata alone",
-                product, module.get());
+        if (module.isPresent()) {
+            LOGGER.log(Level.WARNING,
+                    "no metadata provider for {0}: add {1}; reading the JDBC metadata alone, in scope USER",
+                    product, module.get());
+        } else if (whole) {
+            LOGGER.log(Level.WARNING, "no metadata provider for {0}; reading the JDBC metadata alone, in scope USER",
+                    product);
+        }
     }
 
     /** By product name and URL; empty for a database no module knows. */
@@ -215,8 +223,20 @@ public final class CwmJdbcImport {
         return Dialects.forProduct(metaData.getDatabaseProductName(), metaData.getURL()).map(Dialects::module);
     }
 
-    private static MetadataScope scopeOrDatabase(MetadataScope scope) {
-        return scope == null ? MetadataScope.DATABASE : scope;
+    /**
+     * {@code info} read in scope {@code USER}, asked for {@code requested}: the JDBC metadata show what
+     * the connected user sees, whatever scope their snapshot names.
+     */
+    private static MetaInfo inUserScope(MetaInfo info, MetadataScope requested) {
+        StructureInfo s = info.structureInfo();
+        StructureInfo structure = new StructureInfoRecord(s.catalogs(), s.schemas(), s.tables(), s.columns(),
+                s.importedKeys(), s.primaryKeys(), s.triggers(), s.sequences(), s.checkConstraints(),
+                s.uniqueConstraints(), s.userDefinedTypes(), s.viewDefinitions(), s.procedures(), s.functions(),
+                s.materializedViews(), s.partitions(), s.tablePrivileges(), s.columnPrivileges(),
+                s.objectPrivileges(), s.roleMemberships(), s.principals(), s.synonyms(), requested,
+                MetadataScope.USER, s.systemSchemas());
+        return new MetaInfoRecord(info.databaseInfo(), structure, info.identifierInfo(), info.typeInfos(),
+                info.indexInfos());
     }
 
     /**

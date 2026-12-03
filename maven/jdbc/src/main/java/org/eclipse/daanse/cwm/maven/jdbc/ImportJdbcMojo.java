@@ -69,15 +69,17 @@ public class ImportJdbcMojo extends AbstractJdbcMojo {
      * (Oracle {@code SELECT_CATALOG_ROLE}, SQL Server {@code VIEW DEFINITION}, MySQL
      * {@code SELECT, SHOW VIEW, TRIGGER ON *.*}, MariaDB these and {@code EXECUTE}); or
      * {@code user}, what the connected user may see. A connection that may not read the whole
-     * database is read as its user sees it, unless {@link #strictScope}. The catalog says the scope
-     * it was read in in its tagged value {@code daanse.jdbc.scope}.
+     * database is read as its user sees it, unless {@link #strictScope}, and so is a database without
+     * a metadata provider of its own. The catalog says the scope it was read in in its tagged value
+     * {@code daanse.jdbc.scope}.
      */
     @Parameter(property = "cwm-jdbc.scope", defaultValue = "database")
     private String scope;
 
     /**
      * Fail the goal, before anything is read, where the connection may not read in {@link #scope},
-     * naming the right it lacks, instead of reading what its user may see.
+     * naming the right it lacks or that the database has no metadata provider, instead of reading
+     * what its user may see.
      */
     @Parameter(property = "cwm-jdbc.strictScope", defaultValue = "false")
     private boolean strictScope;
