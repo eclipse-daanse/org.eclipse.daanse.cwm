@@ -204,6 +204,24 @@ party. It prints the rules and the inventory and saves the catalog below `target
 it was read in another scope than asked for, the first line of the inventory says so:
 `scope USER (asked for DATABASE)`.
 
+`src/main/resources/simplelogger.properties` lets warnings through, such as what the metadata
+provider could not read. `-Dorg.slf4j.simpleLogger.defaultLogLevel=info` adds the steps of the
+reading and the loading, `debug` a line per schema, per table read one by one and per grant left
+out, `trace` a line per table and party. The bridge `slf4j-jdk-platform-logging` sends the lines of
+the CWM loaders, which log through `System.Logger`, to `slf4j-simple` as well, so one setting covers
+both:
+
+```text
+[INFO] DatabaseServiceImpl - Reading the metadata of Oracle 23.26 with OracleMetadataProvider in scope DATABASE, asked for DATABASE
+[INFO] DatabaseServiceImpl - columns: 140114 in 31 schemas (provider)
+[INFO] DatabaseServiceImpl - column privileges: 10000 of 10908 tables
+[INFO] DatabaseServiceImpl - Read Oracle in 24 steps: 31 schemas, 10908 tables and views, 140114 columns, 472 routines
+[INFO] CwmJdbcImport - snapshot read in scope DATABASE, asked for DATABASE
+[INFO] CwmLoaderImpl - structure of shop: 1 schemas, 2 tables, 1 views, 12 columns, 2 primary keys, 1 unique constraints, 1 foreign keys, 1 check constraints, 1 indexes, 0 triggers, 0 routines, 0 descriptions
+[INFO] PrivilegeLoaderImpl - privileges: 2 on tables, 1 on columns, 0 on routines, 193 memberships; 8512 left out
+[INFO] CwmLoaderImpl - selection of 2 rules: kept 1 of 31 schemas, 3 of 10840 tables and views, 3 parties
+```
+
 ## Tests
 
 Each test needs Docker or Podman and is skipped without.
@@ -224,4 +242,5 @@ All five run the same tests of `WholeDatabaseContract` on their database:
 | `theClerkSeesItsPartInUserScope` | the clerk's catalog, read in `USER`: its part, `daanse.jdbc.scope` = `USER`, the rules of the privilege model hold |
 | `whatTheClerkDoesNotSee` | the differences of the two catalogs, as `CatalogDiffer` lists them, are exactly what the clerk may not see |
 | `databaseScopeFallsBackOrFailsStrict` | the clerk asks for `DATABASE`: its catalog is the one of `USER`, tagged `USER`, asked for `DATABASE`; strictly, a `MetadataScopeException` that names the right of the table above, thrown before the snapshot asked the connection for a single catalog, schema, table, column, type or routine. PostgreSQL: the clerk reads the whole database, strictly or not. |
+| `theSchemasOfTheDatabaseAreLeftOutUnread` | read by `!is:systemSchema` alone, the catalog holds `shop` and `stock` and none of the schemas the metadata provider names as the database's own, and no name of those is handed to the metadata of the connection or bound to a statement |
 | `theCatalogIsSavedAsXmiAndReadBackTheSame` | both catalogs, saved as XMI and read back, hold the same |

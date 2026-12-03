@@ -161,6 +161,24 @@ class RelationalRulesTest {
                 .mayInclude(RelationalPackage.Literals.VIEW)).as("only tables are system tables").isFalse();
     }
 
+    /**
+     * The mark the reader sets on a schema the database keeps for itself; leaving those out leaves
+     * out all they hold.
+     */
+    @Test
+    void systemSchemas_matchByTheirMark_withAllTheyHold() {
+        ShopCatalog m = new ShopCatalog();
+        TaggedValues.set(m.stock, RelationalNames.SYSTEM_SCHEMA_TAG, "true");
+
+        assertThat(RelationalRules.SYSTEM_SCHEMAS.test(m.stock)).isTrue();
+        assertThat(RelationalRules.SYSTEM_SCHEMAS.test(m.sales)).isFalse();
+        assertThat(RelationalRules.SYSTEM_SCHEMAS.test(m.product)).as("a table is no schema").isFalse();
+        Selection selection = Selection.parse(RelationalRules.VOCABULARY, "!is:systemSchema");
+        assertThat(selection.verdictOf(m.product).excluded()).as("a table of the schema").isTrue();
+        assertThat(selection.verdictOf(m.orders).excluded()).isFalse();
+        assertThat(selection.excludesKind(RelationalPackage.Literals.SCHEMA)).as("only the marked ones").isFalse();
+    }
+
     /** Each text reads as written and selects what its rule in code selects. */
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
@@ -168,6 +186,8 @@ class RelationalRulesTest {
             table:sales.order*            | table
             view:sales.v_*                | view
             is:system                     | system
+            is:systemSchema               | systemSchema
+            tag:daanse.jdbc.systemSchema=true | systemSchemaTag
             is:temporary                  | temporary
             is:materialized               | materialized
             tag:materialized=true         | materializedTag
@@ -189,11 +209,14 @@ class RelationalRulesTest {
         m.product.setIsSystem(true);
         m.orderLog.setIsTemporary(true);
         TaggedValues.set(m.view, RelationalRules.MATERIALIZED_TAG, "true");
+        TaggedValues.set(m.stock, RelationalNames.SYSTEM_SCHEMA_TAG, "true");
         ElementRule code = switch (which) {
         case "schema" -> RelationalRules.inSchema("sales");
         case "table" -> RelationalRules.table("sales.order*");
         case "view" -> RelationalRules.view("sales.v_*");
         case "system" -> RelationalRules.SYSTEM_TABLES;
+        case "systemSchema" -> RelationalRules.SYSTEM_SCHEMAS;
+        case "systemSchemaTag" -> ElementRules.tagged(RelationalNames.SYSTEM_SCHEMA_TAG, "true");
         case "temporary" -> RelationalRules.TEMPORARY_TABLES;
         case "materialized" -> RelationalRules.MATERIALIZED;
         case "materializedTag" -> ElementRules.tagged(RelationalRules.MATERIALIZED_TAG, "true");

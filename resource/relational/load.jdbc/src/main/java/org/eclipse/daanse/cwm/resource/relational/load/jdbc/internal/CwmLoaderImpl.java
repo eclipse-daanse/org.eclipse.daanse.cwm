@@ -17,6 +17,7 @@ import java.lang.System.Logger.Level;
 import java.lang.System.Logger;
 import java.sql.JDBCType;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -87,6 +88,7 @@ import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.CwmLoader;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.JdbcToCwmConfig;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.ObjectKey;
 import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
+import org.eclipse.daanse.sql.jdbc.api.SchemaFilter;
 import org.eclipse.daanse.sql.jdbc.api.meta.IndexInfo;
 import org.eclipse.daanse.sql.jdbc.api.meta.IndexInfoItem;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
@@ -138,6 +140,9 @@ import org.osgi.service.component.annotations.ReferencePolicyOption;
 public final class CwmLoaderImpl implements CwmLoader {
 
     private static final Logger LOGGER = System.getLogger(CwmLoaderImpl.class.getName());
+    /** Numbers as {@code #}: without it a number of thousands is grouped, as {@code 10,840}. */
+    private static final String SELECTION_LINE = "selection of {0,number,#} rules: kept {1,number,#} of "
+            + "{2,number,#} schemas, {3,number,#} of {4,number,#} tables and views, {5,number,#} parties";
     private static final RelationalFactory RF = RelationalFactory.eINSTANCE;
     private static final CoreFactory CF = CoreFactory.eINSTANCE;
     private static final DatatypesFactory DF = DatatypesFactory.eINSTANCE;
@@ -179,9 +184,15 @@ public final class CwmLoaderImpl implements CwmLoader {
         JdbcToCwmConfig settings = config == null ? JdbcToCwmConfig.defaults() : config;
         Selection selection = settings.selection();
 
+        boolean logged = LOGGER.isLoggable(Level.INFO);
         Catalog catalog = RF.createCatalog();
-        catalog.setName(pickCatalogName(info, settings));
-        new Loading(info, settings, catalog).load();
+        catalog.setName(catalogName(settings,
+                info.databaseInfo() == null ? null : info.databaseInfo().databaseProductName()));
+        Loading loading = new Loading(info, settings, catalog);
+        loading.load();
+        if (logged) {
+            LOGGER.log(Level.INFO, "structure of {0}: {1}", catalog.getName(), Kinds.count(catalog, Kinds.STRUCTURE));
+        }
 
         boolean hasRules = !selection.includes().isEmpty() || !selection.excludes().isEmpty();
         // rules on stereotypes and descriptions look up what refers to an element
@@ -199,8 +210,55 @@ public final class CwmLoaderImpl implements CwmLoader {
             }
         }
         tagScope(catalog, info.structureInfo());
+        if (logged) {
+            Map<EClass, Integer> kept = Kinds.tally(catalog);
+            LOGGER.log(Level.INFO, SELECTION_LINE, selection.includes().size() + selection.excludes().size(),
+                    kept.getOrDefault(RelationalPackage.Literals.SCHEMA, 0), loading.schemasRead,
+                    kept.getOrDefault(RelationalPackage.Literals.TABLE, 0)
+                            + kept.getOrDefault(RelationalPackage.Literals.VIEW, 0),
+                    loading.relationsRead, kept.getOrDefault(BusinessinformationPackage.Literals.RESPONSIBLE_PARTY, 0));
+        }
         selection.requireIncludesMatch(catalog);
         return catalog;
+    }
+
+    /** The kinds of element a catalog holds, counted for the log. */
+    private static final class Kinds {
+
+        /** What the structure line counts, with its word. */
+        static final Map<EClass, String> STRUCTURE = structure();
+
+        private static Map<EClass, String> structure() {
+            Map<EClass, String> kinds = new LinkedHashMap<>();
+            kinds.put(RelationalPackage.Literals.SCHEMA, "schemas");
+            kinds.put(RelationalPackage.Literals.TABLE, "tables");
+            kinds.put(RelationalPackage.Literals.VIEW, "views");
+            kinds.put(RelationalPackage.Literals.COLUMN, "columns");
+            kinds.put(RelationalPackage.Literals.PRIMARY_KEY, "primary keys");
+            kinds.put(RelationalPackage.Literals.UNIQUE_CONSTRAINT, "unique constraints");
+            kinds.put(RelationalPackage.Literals.FOREIGN_KEY, "foreign keys");
+            kinds.put(RelationalPackage.Literals.CHECK_CONSTRAINT, "check constraints");
+            kinds.put(RelationalPackage.Literals.SQL_INDEX, "indexes");
+            kinds.put(RelationalPackage.Literals.TRIGGER, "triggers");
+            kinds.put(RelationalPackage.Literals.PROCEDURE, "routines");
+            kinds.put(DESCRIPTION, "descriptions");
+            return Collections.unmodifiableMap(kinds);
+        }
+
+        /** How many elements of each class {@code catalog} holds, itself not counted. */
+        static Map<EClass, Integer> tally(Catalog catalog) {
+            Map<EClass, Integer> tally = new HashMap<>();
+            catalog.eAllContents().forEachRemaining(e -> tally.merge(e.eClass(), 1, Integer::sum));
+            return tally;
+        }
+
+        /** {@code 3 schemas, 12 tables, …}: each of {@code kinds} with its number in {@code catalog}. */
+        static String count(Catalog catalog, Map<EClass, String> kinds) {
+            Map<EClass, Integer> tally = tally(catalog);
+            List<String> parts = new ArrayList<>();
+            kinds.forEach((kind, word) -> parts.add(tally.getOrDefault(kind, 0) + " " + word));
+            return String.join(", ", parts);
+        }
     }
 
     /**
@@ -232,14 +290,55 @@ public final class CwmLoaderImpl implements CwmLoader {
         return ConsequenceRule.combine(ofParts, RelationalRules.CONSEQUENCES, BusinessInformationRules.CONSEQUENCES);
     }
 
-    private static String pickCatalogName(MetaInfo info, JdbcToCwmConfig config) {
+    @Override
+    public SchemaFilter schemaFilter(JdbcToCwmConfig config, String databaseProductName) {
+        JdbcToCwmConfig settings = config == null ? JdbcToCwmConfig.defaults() : config;
+        Selection selection = settings.selection();
+        if (selection.includes().isEmpty() && selection.excludes().isEmpty()) {
+            return SchemaFilter.EVERY_SCHEMA;
+        }
+        Catalog catalog = RF.createCatalog();
+        catalog.setName(catalogName(settings, databaseProductName));
+        Verdict catalogVerdict = selection.verdictOf(catalog);
+        // each schema judged as the load judges it: in its place in a catalog of that name, with its mark
+        return (name, system) -> {
+            Schema schema = schema(name, system);
+            catalog.getOwnedElement().add(schema);
+            try {
+                return keeps(selection, selection.below(catalogVerdict, schema), IN_A_SCHEMA);
+            } finally {
+                catalog.getOwnedElement().remove(schema);
+            }
+        };
+    }
+
+    /** The name of the catalog: the one {@code config} gives, else the database product's. */
+    private static String catalogName(JdbcToCwmConfig config, String databaseProductName) {
         if (config.catalogName() != null && !config.catalogName().isBlank()) {
             return config.catalogName();
         }
-        if (info.databaseInfo() != null && info.databaseInfo().databaseProductName() != null) {
-            return info.databaseInfo().databaseProductName();
+        if (databaseProductName != null) {
+            return databaseProductName;
         }
         return "DEFAULT";
+    }
+
+    /** A schema named {@code name}, marked as one the database keeps for itself where it is. */
+    private static Schema schema(String name, boolean system) {
+        Schema schema = RF.createSchema();
+        schema.setName(name);
+        if (system) {
+            TaggedValues.set(schema, RelationalNames.SYSTEM_SCHEMA_TAG, "true");
+        }
+        return schema;
+    }
+
+    /**
+     * Whether an element with {@code verdict} is kept: not excluded, and either selected or the owner
+     * of something an include rule may reach, one of {@code below}.
+     */
+    private static boolean keeps(Selection selection, Verdict verdict, List<EClass> below) {
+        return !verdict.excluded() && (verdict.included() || below.stream().anyMatch(selection::mayInclude));
     }
 
     /** The state of one load: the snapshot, the selection and what is built so far. */
@@ -262,6 +361,9 @@ public final class CwmLoaderImpl implements CwmLoader {
         private final Map<ObjectKey, List<List<String>>> keyColumns = new HashMap<>();
         /** The bodies of the routines, read when a trigger only calls its own procedure. */
         private Map<ObjectKey, String> routineBodies;
+        /** The schemas, and the tables and views, of the snapshot, kept or not. */
+        private int schemasRead;
+        private int relationsRead;
 
         Loading(MetaInfo info, JdbcToCwmConfig config, Catalog catalog) {
             this.info = info;
@@ -318,25 +420,24 @@ public final class CwmLoaderImpl implements CwmLoader {
                 si.procedures().forEach(p -> names.add(p.reference().schema().map(SchemaReference::name).orElse(null)));
                 si.functions().forEach(f -> names.add(f.reference().schema().map(SchemaReference::name).orElse(null)));
             }
+            schemasRead = names.size();
+            Set<String> system = si.systemSchemas();
             for (String name : names) {
-                Schema schema = RF.createSchema();
-                schema.setName(name);
+                Schema schema = schema(name, name != null && system.contains(name));
                 catalog.getOwnedElement().add(schema);
                 Verdict verdict = selection.below(catalogVerdict, schema);
                 if (keeps(verdict, IN_A_SCHEMA)) {
                     schemas.put(name, new Judged<>(schema, verdict));
+                    LOGGER.log(Level.DEBUG, "schema {0}: kept", name);
                 } else {
                     EcoreUtil.remove(schema);
+                    LOGGER.log(Level.DEBUG, "schema {0}: left out by the selection", name);
                 }
             }
         }
 
-        /**
-         * Whether an element with {@code verdict} is kept: not excluded, and either selected or
-         * the owner of something an include rule may reach, one of {@code below}.
-         */
         private boolean keeps(Verdict verdict, List<EClass> below) {
-            return !verdict.excluded() && (verdict.included() || below.stream().anyMatch(selection::mayInclude));
+            return CwmLoaderImpl.keeps(selection, verdict, below);
         }
 
         private void relations() {
@@ -400,6 +501,7 @@ public final class CwmLoaderImpl implements CwmLoader {
                     }
                 }
             }
+            relationsRead = seen.size();
         }
 
         /**
@@ -426,9 +528,11 @@ public final class CwmLoaderImpl implements CwmLoader {
             schema.element().getOwnedElement().add(relation);
             if (!keeps(selection.below(schema.verdict(), relation), IN_A_COLUMN_SET)) {
                 EcoreUtil.remove(relation);
+                LOGGER.log(Level.TRACE, "{0}: left out by the selection", key);
                 return false;
             }
             relations.put(key, relation);
+            LOGGER.log(Level.TRACE, "{0}: kept", key);
             return true;
         }
 
@@ -818,9 +922,12 @@ public final class CwmLoaderImpl implements CwmLoader {
                 triggerProcedures.computeIfAbsent(new ObjectKey(trg.table().schema().map(SchemaReference::name)
                         .orElse(null), RelationalNames.triggerProcedure(trg.name())), k -> new ArrayList<>()).add(trg);
             }
+            // A routine of a schema left out is not made: its parameters would leave their SQL types in
+            // the catalog, which a snapshot without that schema does not hold.
             for (org.eclipse.daanse.sql.jdbc.api.schema.Procedure proc : si.procedures()) {
-                if (holdsTriggerBody(triggerProcedures, new ObjectKey(proc.reference().schema()
-                        .map(SchemaReference::name).orElse(null), proc.reference().name()), proc.body())) {
+                String schemaName = proc.reference().schema().map(SchemaReference::name).orElse(null);
+                if (!schemas.containsKey(schemaName) || holdsTriggerBody(triggerProcedures,
+                        new ObjectKey(schemaName, proc.reference().name()), proc.body())) {
                     continue;
                 }
                 Procedure cwmProc = createProcedure(proc.reference().name(), ProcedureType.PROCEDURE,
@@ -829,12 +936,12 @@ public final class CwmLoaderImpl implements CwmLoader {
                 for (ProcedureColumn col : proc.columns()) {
                     mapProcedureParameter(col, types).ifPresent(cwmProc.getParameter()::add);
                 }
-                routine(proc.reference().schema().map(SchemaReference::name).orElse(null), cwmProc,
-                        proc.remarks());
+                routine(schemaName, cwmProc, proc.remarks());
             }
             for (org.eclipse.daanse.sql.jdbc.api.schema.Function fn : si.functions()) {
-                if (holdsTriggerBody(triggerProcedures, new ObjectKey(fn.reference().schema()
-                        .map(SchemaReference::name).orElse(null), fn.reference().name()), fn.body())) {
+                String schemaName = fn.reference().schema().map(SchemaReference::name).orElse(null);
+                if (!schemas.containsKey(schemaName) || holdsTriggerBody(triggerProcedures,
+                        new ObjectKey(schemaName, fn.reference().name()), fn.body())) {
                     continue;
                 }
                 Procedure cwmProc = createProcedure(fn.reference().name(), ProcedureType.FUNCTION,
@@ -843,7 +950,7 @@ public final class CwmLoaderImpl implements CwmLoader {
                 for (FunctionColumn col : fn.columns()) {
                     mapFunctionParameter(col, types).ifPresent(cwmProc.getParameter()::add);
                 }
-                routine(fn.reference().schema().map(SchemaReference::name).orElse(null), cwmProc, fn.remarks());
+                routine(schemaName, cwmProc, fn.remarks());
             }
         }
 

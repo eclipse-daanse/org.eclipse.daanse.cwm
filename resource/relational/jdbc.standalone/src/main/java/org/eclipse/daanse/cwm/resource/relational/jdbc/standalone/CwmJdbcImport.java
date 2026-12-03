@@ -9,10 +9,14 @@
  */
 package org.eclipse.daanse.cwm.resource.relational.jdbc.standalone;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 
 import javax.sql.DataSource;
 
@@ -25,8 +29,11 @@ import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.JdbcToCwmConfig;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.internal.CwmLoaderImpl;
 import org.eclipse.daanse.cwm.resource.relational.load.privilege.internal.PrivilegeLoaderImpl;
 import org.eclipse.daanse.sql.jdbc.api.MetadataProvider;
+import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
 import org.eclipse.daanse.sql.jdbc.api.MetadataScopeException;
+import org.eclipse.daanse.sql.jdbc.api.SchemaFilter;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
+import org.eclipse.daanse.sql.jdbc.api.meta.StructureInfo;
 import org.eclipse.daanse.sql.jdbc.impl.DatabaseServiceImpl;
 import org.eclipse.daanse.sql.jdbc.metadata.MetadataProviders;
 
@@ -49,8 +56,14 @@ import org.eclipse.daanse.sql.jdbc.metadata.MetadataProviders;
  *
  * <p>Inside OSGi the {@code CwmLoader} and {@code PrivilegeLoader} services are the entry; this
  * class wires by hand what the service registry wires there.</p>
+ *
+ * <p>The import logs each of its steps at INFO: the snapshot through SLF4J, the catalog built from
+ * it through {@link System.Logger}. An application that logs through SLF4J takes both into one
+ * output with {@code org.slf4j:slf4j-jdk-platform-logging} on its class path.</p>
  */
 public final class CwmJdbcImport {
+
+    private static final Logger LOGGER = System.getLogger(CwmJdbcImport.class.getName());
 
     private CwmJdbcImport() {
     }
@@ -105,6 +118,11 @@ public final class CwmJdbcImport {
      * through the JDBC metadata, as far as its driver shows them to the user, and its catalog says
      * {@code DATABASE}.
      * </p>
+     * <p>
+     * A schema the selection leaves out as a whole is not read at all: one an exclude rule matches
+     * ({@code !schema:SYS}, {@code !is:systemSchema}), or, where all include rules are bound to
+     * schemas, one none of them names. The catalog is the one a reading of everything would give.
+     * </p>
      *
      * <pre>{@code
      * Catalog all = CwmJdbcImport.load(connection, JdbcToCwmConfig.defaults().withCatalogName("shop")
@@ -119,12 +137,46 @@ public final class CwmJdbcImport {
      */
     public static Catalog load(Connection connection, JdbcToCwmConfig config) throws SQLException {
         JdbcToCwmConfig settings = config == null ? JdbcToCwmConfig.defaults() : config;
+        boolean logged = LOGGER.isLoggable(Level.INFO);
         DatabaseServiceImpl service = new DatabaseServiceImpl();
         Optional<MetadataProvider> provider = MetadataProviders.forConnection(connection, settings.scope());
+        if (logged) {
+            LOGGER.log(Level.INFO, "Importing catalog {0} in scope {1}{2} with {3}, {4,number,#} selection rules",
+                    settings.catalogName() == null ? "(named by the database)" : settings.catalogName(),
+                    settings.scope(), settings.strictScope() ? " strictly" : "",
+                    provider.map(p -> p.getClass().getSimpleName()).orElse("the JDBC metadata alone"),
+                    settings.selection().includes().size() + settings.selection().excludes().size());
+        }
+        CwmLoaderImpl loader = new CwmLoaderImpl(List.of(new PrivilegeLoaderImpl()));
+        SchemaFilter selected = loader.schemaFilter(settings, connection.getMetaData().getDatabaseProductName());
+        Set<String> notRead = new TreeSet<>();
+        SchemaFilter schemas = !logged || selected == SchemaFilter.EVERY_SCHEMA ? selected : (name, system) -> {
+            boolean reads = selected.reads(name, system);
+            if (!reads) {
+                notRead.add(name);
+            }
+            return reads;
+        };
         MetaInfo info = provider.isPresent()
-                ? service.createMetaInfo(connection, provider.get(), settings.strictScope())
-                : service.createMetaInfo(connection);
-        return new CwmLoaderImpl(List.of(new PrivilegeLoaderImpl())).load(info, settings);
+                ? service.createMetaInfo(connection, provider.get(), settings.strictScope(), schemas)
+                : service.createMetaInfo(connection, schemas);
+        if (logged) {
+            StructureInfo structure = info.structureInfo();
+            // a snapshot read through the JDBC metadata alone names no scope; its catalog says DATABASE
+            LOGGER.log(Level.INFO, "snapshot read in scope {0}, asked for {1}", scopeOrDatabase(structure.scope()),
+                    scopeOrDatabase(structure.requestedScope()));
+            if (selected != SchemaFilter.EVERY_SCHEMA) {
+                LOGGER.log(Level.INFO, "{0,number,#} schemas not read, the selection leaves them out", notRead.size());
+                LOGGER.log(Level.DEBUG, "schemas not read: {0}", notRead);
+            }
+        }
+        Catalog catalog = loader.load(info, settings);
+        LOGGER.log(Level.INFO, "Imported catalog {0}", catalog.getName());
+        return catalog;
+    }
+
+    private static MetadataScope scopeOrDatabase(MetadataScope scope) {
+        return scope == null ? MetadataScope.DATABASE : scope;
     }
 
     /**

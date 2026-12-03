@@ -94,7 +94,7 @@ One XMI file with one `relational::Catalog` as root:
 | CWM | from the database |
 | --- | --- |
 | `Catalog` | named `catalogName`, or the name the database reports; the tagged value `daanse.jdbc.scope` (`RelationalNames.SCOPE_TAG`) says whether it holds the whole database (`DATABASE`) or what the connected user may see (`USER`), and `daanse.jdbc.scope.requested` the scope asked for where the two differ: provenance, not written as DDL and not compared |
-| `Schema` | every read schema; the tables of a database without schemas lie in a schema without name |
+| `Schema` | every read schema; the tables of a database without schemas lie in a schema without name; a schema the database keeps for itself has the tagged value `daanse.jdbc.systemSchema=true` (`RelationalNames.SYSTEM_SCHEMA_TAG`), which `is:systemSchema` tests: provenance, not written as DDL and not compared |
 | `Table`, `View` | tables and views with their columns; a materialized view is a read-only `View` with the tagged value `materialized=true`; a system or temporary table has `isSystem` or `isTemporary` set |
 | `Column` | name, SQL type with its size, length, scale, nullability, default value |
 | `SQLSimpleType` | the column and parameter types, owned by the catalog, one per distinct type |
@@ -341,8 +341,12 @@ shell histories.
   <rule>!is:privilege</rule>
   <rule>!kind:ResponsibleParty</rule>
   <rule>!is:system</rule>
+  <rule>!is:systemSchema</rule>
 </selection>
 ```
+
+`!is:systemSchema` leaves out the schemas the database keeps for itself, and they are not read:
+see [Selection rules](../README.md#selection-rules).
 
 ### Keep the model in the sources
 
@@ -402,6 +406,34 @@ On success the import logs the catalog name, the URL, the scope it was read in (
 for, where it fell back) and the written file; the export the catalog,
 the URL, the dialect, what the selection left out and retained, and how many statements ran and
 were skipped.
+
+### Logging
+
+The metadata reader of the Daanse SQL library logs through SLF4J, which Maven shows as its own
+lines: one when the reading starts, one per step with its count and its source (`provider` or
+`jdbc`), one every 1000 tables of a step that asks table by table, and one at the end. What a step
+could not read is a `[WARNING]` that names the step, the schema, what the catalog lacks for it and
+the database's message. A line per schema and per table comes with
+`-Dmaven.logger.log.org.eclipse.daanse=debug` (Maven 3.9:
+`-Dorg.slf4j.simpleLogger.log.org.eclipse.daanse=debug`), or with `-X`.
+
+The import itself, the structure, the parties and privileges and what the selection kept, logs
+through `System.Logger`. Maven brings no bridge for it, so these lines go to `java.util.logging`,
+which writes `INFO` and above to standard error; Maven 4 shows each as two lines `[WARNING] [stderr]`,
+the first with the time and the class, the second with the level and the message. A configuration
+of `java.util.logging`, handed over in `MAVEN_OPTS`, writes them in one line each and adds the
+lines of `DEBUG` and `TRACE` (`FINE` and `FINER`):
+
+```properties
+handlers=java.util.logging.ConsoleHandler
+java.util.logging.ConsoleHandler.level=ALL
+java.util.logging.SimpleFormatter.format=%4$s %3$s - %5$s%6$s%n
+org.eclipse.daanse.level=FINEST
+```
+
+```bash
+MAVEN_OPTS=-Djava.util.logging.config.file=jul.properties mvn cwm-jdbc:import …
+```
 
 ## Troubleshooting
 

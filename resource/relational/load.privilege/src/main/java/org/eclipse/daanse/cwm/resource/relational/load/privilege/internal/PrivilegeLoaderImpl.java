@@ -97,6 +97,11 @@ import org.osgi.service.component.annotations.Component;
 public final class PrivilegeLoaderImpl implements PrivilegeLoader {
 
     private static final Logger LOGGER = System.getLogger(PrivilegeLoaderImpl.class.getName());
+    /** Numbers as {@code #}: without it a number of thousands is grouped, as {@code 8,512}. */
+    private static final String PARTIES_LINE = "parties: {0,number,#} read, {1,number,#} roles, {2,number,#} users, "
+            + "{3,number,#} other; {4,number,#} excluded by the selection";
+    private static final String PRIVILEGES_LINE = "privileges: {0,number,#} on tables, {1,number,#} on columns, "
+            + "{2,number,#} on routines, {3,number,#} memberships; {4,number,#} left out";
 
     private static final PrivilegeFactory PF = PrivilegeFactory.eINSTANCE;
 
@@ -151,6 +156,9 @@ public final class PrivilegeLoaderImpl implements PrivilegeLoader {
             memberships(si, parties);
         }
         parties.finish();
+        if (LOGGER.isLoggable(Level.INFO)) {
+            parties.log(targets.leftOut);
+        }
     }
 
     private static void tablePrivileges(StructureInfo si, Parties parties, Targets targets,
@@ -168,6 +176,9 @@ public final class PrivilegeLoaderImpl implements PrivilegeLoader {
             TablePrivilegeAction action = tableAction(tp.privilege());
             ObjectKey table = ObjectKey.of(tp.table());
             NamedColumnSet target = targets.columnSets.get(table);
+            if (action != null && target == null) {
+                targets.notInTheCatalog(tp.privilege(), table.schema(), table.name(), tp.grantee());
+            }
             if (action == null || target == null) {
                 continue;
             }
@@ -206,6 +217,9 @@ public final class PrivilegeLoaderImpl implements PrivilegeLoader {
             TablePrivilegeAction action = tableAction(cp.privilege());
             ObjectKey table = ObjectKey.of(cp.column().table().get());
             NamedColumnSet target = targets.columnSets.get(table);
+            if (action != null && target == null) {
+                targets.notInTheCatalog(cp.privilege(), table.schema(), table.name(), cp.grantee());
+            }
             if (action == null || target == null) {
                 continue;
             }
@@ -353,6 +367,8 @@ public final class PrivilegeLoaderImpl implements PrivilegeLoader {
         private final Map<ObjectKey, List<Procedure>> routines = new HashMap<>();
         /** The routines by schema and specific name; more than one where a model left them alike. */
         private final Map<ObjectKey, List<Procedure>> bySpecificName = new HashMap<>();
+        /** The grants left out as what they are on is not in the catalog. */
+        private int leftOut;
 
         Targets(Catalog catalog) {
             for (ModelElement se : catalog.getOwnedElement()) {
@@ -389,8 +405,19 @@ public final class PrivilegeLoaderImpl implements PrivilegeLoader {
             if (!ofName.isEmpty()) {
                 LOGGER.log(Level.WARNING, "EXECUTE of {0} on {1} ({2}): {3} routines have that name and none of them"
                         + " that specific name; left out", row.grantee(), named, specificName(row), ofName.size());
+            } else {
+                notInTheCatalog(row.privilege(), named.schema(), named.name(), row.grantee());
             }
             return Optional.empty();
+        }
+
+        /** A grant on {@code schema.name}, which the catalog does not hold, left out. */
+        void notInTheCatalog(String privilege, String schema, String name, String grantee) {
+            if (LOGGER.isLoggable(Level.INFO)) {
+                leftOut++;
+            }
+            LOGGER.log(Level.DEBUG, "{0} on {1}.{2} to {3} left out: not in the catalog", privilege, schema, name,
+                    grantee);
         }
     }
 
@@ -435,6 +462,7 @@ public final class PrivilegeLoaderImpl implements PrivilegeLoader {
             ResponsibleParty party = create(name);
             boolean user = DatabasePrincipal.KIND_USER.equals(kind);
             boolean role = DatabasePrincipal.KIND_ROLE.equals(kind);
+            LOGGER.log(Level.TRACE, "party {0}: {1}", name, kind);
             if (user || role) {
                 party.setResponsibility(user ? RESPONSIBILITY_DATABASE_USER : RESPONSIBILITY_DATABASE_ROLE);
                 stereotypes.computeIfAbsent(
@@ -458,6 +486,43 @@ public final class PrivilegeLoaderImpl implements PrivilegeLoader {
                     owned.move(first++, stereotype);
                 }
             }
+        }
+
+        /**
+         * At INFO: the parties read, by kind, and those the selection excludes; the privileges they own,
+         * by kind, and the grants left out as their table, view or routine is not in the catalog. What
+         * the selection keeps of them in the end, the {@code CwmLoader} says after its cut.
+         */
+        void log(int leftOut) {
+            int roles = 0;
+            int users = 0;
+            int onTables = 0;
+            int onColumns = 0;
+            int onRoutines = 0;
+            int memberships = 0;
+            for (ResponsibleParty party : kept.values()) {
+                if (RESPONSIBILITY_DATABASE_ROLE.equals(party.getResponsibility())) {
+                    roles++;
+                } else if (RESPONSIBILITY_DATABASE_USER.equals(party.getResponsibility())) {
+                    users++;
+                }
+                for (ModelElement owned : party.getOwnedElement()) {
+                    if (owned instanceof TablePrivilege privilege) {
+                        if (privilege.getColumn().isEmpty()) {
+                            onTables++;
+                        } else {
+                            onColumns++;
+                        }
+                    } else if (owned instanceof ProcedurePrivilege) {
+                        onRoutines++;
+                    } else if (owned instanceof RolePrivilege) {
+                        memberships++;
+                    }
+                }
+            }
+            LOGGER.log(Level.INFO, PARTIES_LINE, kept.size(), roles, users, kept.size() - roles - users,
+                    excluded.size());
+            LOGGER.log(Level.INFO, PRIVILEGES_LINE, onTables, onColumns, onRoutines, memberships, leftOut);
         }
 
         private ResponsibleParty create(String name) {
