@@ -89,6 +89,7 @@ table left out).
 | `is:primaryKey`, `is:unique`, `is:check`, `is:foreignKey` | the keys and constraints by kind; `is:unique` does not take the primary keys |
 | `is:constraint` | unique constraints, checks and foreign keys, not the primary keys |
 | `is:index`, `is:trigger`, `is:procedure` | indexes, triggers, procedures and functions |
+| `is:compound` | Oracle's compound triggers, which carry the tagged value `compound` |
 | `is:comment` | the comments (descriptions) |
 | `is:privilege`, `is:role`, `is:user` | privileges and memberships; roles; users |
 | `party:shop_*` | the roles, users and other grantees of that name, with their privileges; not a schema of that name |

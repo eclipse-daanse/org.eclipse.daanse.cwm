@@ -200,6 +200,7 @@ class RelationalRulesTest {
             is:constraint                 | constraints
             is:index                      | indexes
             is:trigger                    | triggers
+            is:compound                   | compound
             is:procedure                  | procedures
             is:documentary                | documentary
             tag:daanse.ddl.documentary=true | documentaryTag
@@ -210,6 +211,7 @@ class RelationalRulesTest {
         m.orderLog.setIsTemporary(true);
         TaggedValues.set(m.view, RelationalRules.MATERIALIZED_TAG, "true");
         TaggedValues.set(m.stock, RelationalNames.SYSTEM_SCHEMA_TAG, "true");
+        TaggedValues.set(m.trigger, RelationalRules.COMPOUND_TAG, "INSERT OR UPDATE");
         ElementRule code = switch (which) {
         case "schema" -> RelationalRules.inSchema("sales");
         case "table" -> RelationalRules.table("sales.order*");
@@ -229,6 +231,7 @@ class RelationalRulesTest {
         case "constraints" -> RelationalRules.CONSTRAINTS;
         case "indexes" -> RelationalRules.INDEXES;
         case "triggers" -> RelationalRules.TRIGGERS;
+        case "compound" -> RelationalRules.COMPOUND_TRIGGERS;
         case "procedures" -> RelationalRules.PROCEDURES;
         case "documentary" -> RelationalRules.DOCUMENTARY;
         case "documentaryTag" -> ElementRules.tagged(RelationalRules.DOCUMENTARY_TAG, "true");

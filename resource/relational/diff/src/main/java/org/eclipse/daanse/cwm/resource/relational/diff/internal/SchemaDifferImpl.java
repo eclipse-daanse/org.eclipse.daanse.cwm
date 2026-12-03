@@ -52,6 +52,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalRules
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.SQLIndexes;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Schemas;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Tables;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Triggers;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Views;
 import org.eclipse.daanse.cwm.resource.relational.diff.api.ChangeMarkers;
 import org.eclipse.daanse.cwm.resource.relational.diff.api.ColumnChange;
@@ -112,7 +113,9 @@ import org.osgi.service.component.annotations.Component;
  *       (ascending unless the model says descending), uniqueness and the
  *       filter. A primary key whose columns stay and whose name changes is a
  *       rename.</li>
- *   <li>Triggers: paired likewise; any change (including the name) is drop + add.</li>
+ *   <li>Triggers: paired likewise; any change (including the name) is drop + add.
+ *       A compound trigger ({@code Triggers.isCompound}) differs from one of a
+ *       single timing, and two compound triggers by the events they name.</li>
  *   <li>Views: paired likewise; of a pair, the query and whether the view is
  *       materialized compare ({@link ViewChange}).</li>
  *   <li>Routines: told apart by name and the kinds and types of their
@@ -590,7 +593,15 @@ public final class SchemaDifferImpl implements SchemaDiffer {
             return cmp.expression(ck.getBody());
         }
 
+        /**
+         * Timing, event, orientation, condition and body; of a compound trigger the events it names in place of the
+         * three CWM requires, which say nothing of it: it is no trigger of one timing.
+         */
         private Object triggerShape(Trigger t) {
+            if (Triggers.isCompound(t)) {
+                return Arrays.asList("COMPOUND", Triggers.events(t), cmp.expression(t.getActionCondition()),
+                        cmp.expression(t.getActionStatement()));
+            }
             return Arrays.asList(
                     t.getConditionTiming(),
                     t.getEventManipulation(),

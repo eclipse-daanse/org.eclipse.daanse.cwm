@@ -11,13 +11,18 @@ package org.eclipse.daanse.cwm.resource.relational.load.jdbc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.sql.Types;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.Description;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.CheckConstraint;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
@@ -27,12 +32,14 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLIndex;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Trigger;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.UniqueConstraint;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.View;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ConditionTimingType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.EventManipulationType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.NullableType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ReferentialRuleType;
+import org.eclipse.daanse.cwm.resource.relational.ddl.api.DdlGenerator;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.DdlSettings;
 import org.eclipse.daanse.cwm.resource.relational.ddl.internal.DdlGeneratorFactoryImpl;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Selection;
@@ -46,6 +53,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ForeignKeys;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.PrimaryKeys;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Schemas;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Tables;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Triggers;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.UniqueConstraints;
 import org.eclipse.daanse.jdbc.datasource.testkit.api.ActiveDatabase;
 import org.eclipse.daanse.jdbc.datasource.testkit.oracle.OracleDatabaseProvider;
@@ -54,6 +62,10 @@ import org.eclipse.daanse.sql.jdbc.api.DatabaseService;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
 import org.eclipse.daanse.sql.jdbc.impl.DatabaseServiceImpl;
 import org.eclipse.daanse.sql.jdbc.metadata.OracleMetadataProvider;
+import org.eclipse.emf.common.util.URI;
+import org.eclipse.emf.ecore.resource.Resource;
+import org.eclipse.emf.ecore.util.EcoreUtil;
+import org.eclipse.emf.ecore.xmi.impl.XMIResourceImpl;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -256,6 +268,88 @@ class JdbcToCwmLoaderRoundTripOracleTest {
         } finally {
             RoundTripFixture.executeIgnoring(connection, "DROP TABLE \"RT\".\"MOMENTS\"");
         }
+    }
+
+    /**
+     * A compound trigger is one {@code Trigger} that names its events in the tagged value
+     * {@link RelationalRules#COMPOUND_TAG}, also where it fires on several; XMI keeps the mark. Written
+     * as DDL it is a compound trigger again, with its condition, and the catalog read back is the
+     * catalog read.
+     */
+    @Test
+    void aCompoundTriggerComesBackAsItWasRead() throws Exception {
+        RoundTripFixture.executeAll(connection, List.of(
+                "CREATE TABLE \"RT\".\"STOCK\" (\"ID\" NUMBER(10), \"QTY\" NUMBER(10))",
+                """
+                CREATE TRIGGER "RT"."TRG_STOCK" FOR INSERT OR UPDATE ON "RT"."STOCK" COMPOUND TRIGGER
+                    BEFORE STATEMENT IS BEGIN NULL; END BEFORE STATEMENT;
+                    AFTER EACH ROW IS BEGIN NULL; END AFTER EACH ROW;
+                END TRG_STOCK;""",
+                """
+                CREATE TRIGGER "RT"."TRG_STOCK_QTY" FOR UPDATE ON "RT"."STOCK" WHEN (NEW.QTY > 0) COMPOUND TRIGGER
+                    AFTER EACH ROW IS BEGIN NULL; END AFTER EACH ROW;
+                END TRG_STOCK_QTY;"""));
+        try {
+            Catalog read = rt();
+            Table stock = stock(read);
+            assertThat(stock.getTrigger()).extracting(Trigger::getName).containsExactlyInAnyOrder("TRG_STOCK",
+                    "TRG_STOCK_QTY");
+            Trigger compound = trigger(stock, "TRG_STOCK");
+            assertThat(Triggers.isCompound(compound)).isTrue();
+            assertThat(Triggers.events(compound)).containsExactly(EventManipulationType.INSERT,
+                    EventManipulationType.UPDATE);
+            assertThat(compound.getActionStatement().getBody()).startsWith("COMPOUND TRIGGER")
+                    .endsWith("END TRG_STOCK;");
+            Trigger withCondition = trigger(stock, "TRG_STOCK_QTY");
+            assertThat(Triggers.events(withCondition)).containsExactly(EventManipulationType.UPDATE);
+            assertThat(withCondition.getActionCondition().getBody()).isEqualTo("NEW.QTY > 0");
+
+            Resource out = new XMIResourceImpl(URI.createURI("mem:/rt.xmi"));
+            out.getContents().add(EcoreUtil.copy(read));
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            out.save(bytes, Map.of());
+            Resource in = new XMIResourceImpl(URI.createURI("mem:/rt.xmi"));
+            in.load(new ByteArrayInputStream(bytes.toByteArray()), Map.of());
+            Trigger fromXmi = trigger(stock((Catalog) in.getContents().get(0)), "TRG_STOCK");
+            assertThat(Triggers.isCompound(fromXmi)).as("XMI keeps the mark").isTrue();
+            assertThat(Triggers.events(fromXmi)).containsExactly(EventManipulationType.INSERT,
+                    EventManipulationType.UPDATE);
+
+            DdlGenerator ddlGenerator = new DdlGeneratorFactoryImpl().create(dialect,
+                    DdlSettings.defaults().withCreateSchema(false));
+            List<String> ddl = new ArrayList<>();
+            for (ModelElement element : List.of(stock, compound, withCondition)) {
+                ddlGenerator.createElement(element).forEach(s -> ddl.add(s.sql()));
+            }
+            assertThat(ddl).filteredOn(s -> s.startsWith("CREATE TRIGGER")).containsExactly(
+                    "CREATE TRIGGER \"TRG_STOCK\" FOR INSERT OR UPDATE ON \"RT\".\"STOCK\" "
+                            + compound.getActionStatement().getBody(),
+                    "CREATE TRIGGER \"TRG_STOCK_QTY\" FOR UPDATE ON \"RT\".\"STOCK\" WHEN (NEW.QTY > 0) "
+                            + withCondition.getActionStatement().getBody());
+            assertThat(ddl).as("no procedure keeps a compound body").noneMatch(s -> s.contains("PROCEDURE"));
+
+            RoundTripFixture.executeAll(connection, List.of("DROP TABLE \"RT\".\"STOCK\""));
+            RoundTripFixture.executeAll(connection, ddl);
+            assertThat(EcoreUtil.equals(rt(), read)).as("the catalog read back").isTrue();
+        } finally {
+            RoundTripFixture.executeIgnoring(connection, "DROP TABLE \"RT\".\"STOCK\"");
+        }
+    }
+
+    private Catalog rt() throws Exception {
+        MetaInfo info = DB_SERVICE.createMetaInfo(connection, new OracleMetadataProvider());
+        return new CwmLoaderImpl().load(info, JdbcToCwmConfig.defaults().withCatalogName("RT")
+                .withSelection(Selection.parse(RelationalRules.VOCABULARY, "schema:RT")));
+    }
+
+    private static Table stock(Catalog catalog) {
+        Schema schema = Catalogs.schemas(catalog).stream().filter(sc -> "RT".equals(sc.getName())).findFirst()
+                .orElseThrow();
+        return Schemas.tables(schema).stream().filter(t -> "STOCK".equals(t.getName())).findFirst().orElseThrow();
+    }
+
+    private static Trigger trigger(Table table, String name) {
+        return table.getTrigger().stream().filter(t -> name.equals(t.getName())).findFirst().orElseThrow();
     }
 
     private Table moments() throws Exception {

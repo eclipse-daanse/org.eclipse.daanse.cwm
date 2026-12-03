@@ -69,6 +69,8 @@ import org.eclipse.emf.ecore.EClass;
  * <td>unique constraints, checks and foreign keys, not primary keys</td></tr>
  * <tr><td>{@code is:index}, {@code is:trigger}, {@code is:procedure}</td><td>{@link #INDEXES},
  * {@link #TRIGGERS}, {@link #PROCEDURES}</td><td>indexes, triggers, procedures and functions</td></tr>
+ * <tr><td>{@code is:compound}</td><td>{@link #COMPOUND_TRIGGERS}</td>
+ * <td>triggers that carry the tagged value {@value #COMPOUND_TAG}: Oracle's compound triggers</td></tr>
  * <tr><td>{@code is:documentary}</td><td>{@link #DOCUMENTARY}</td>
  * <td>what carries the tagged value {@value #DOCUMENTARY_TAG} = {@code true}</td></tr>
  * </table>
@@ -126,6 +128,17 @@ public final class RelationalRules {
      */
     public static final String MATERIALIZED_TAG = "materialized";
 
+    /**
+     * The tag that marks a trigger as compound, Oracle's {@code FOR … COMPOUND TRIGGER}: its body holds a section
+     * for each timing point it fires at, and declarations they share. CWM 1.1 has no timing for it; a compound
+     * trigger is a {@code Trigger} with this tagged value, which names the events it fires on, {@code INSERT},
+     * {@code UPDATE} or {@code DELETE} joined by {@code OR} ({@code INSERT OR UPDATE}). It stays one trigger where
+     * one of several events is split into one per event: its body is one unit, and the label after its last
+     * {@code END} has to be the trigger's name. {@link Triggers#events} reads the value; its
+     * {@code conditionTiming} and {@code actionOrientation}, which CWM requires, say nothing of it.
+     */
+    public static final String COMPOUND_TAG = "compound";
+
     /** {@code is:table}. */
     public static final ElementRule TABLES = kindRule(RelationalPackage.Literals.TABLE, "table");
 
@@ -177,6 +190,10 @@ public final class RelationalRules {
     /** {@code is:trigger}. */
     public static final ElementRule TRIGGERS = kindRule(RelationalPackage.Literals.TRIGGER, "trigger");
 
+    /** {@code is:compound}: triggers that carry the tagged value {@value #COMPOUND_TAG}, whatever its value. */
+    public static final ElementRule COMPOUND_TRIGGERS = ElementRules.kind(RelationalPackage.Literals.TRIGGER)
+            .and(ElementRules.tagged(COMPOUND_TAG)).describedAs("is:compound");
+
     /** {@code is:procedure}: procedures and functions. */
     public static final ElementRule PROCEDURES = kindRule(RelationalPackage.Literals.PROCEDURE, "procedure");
 
@@ -202,6 +219,7 @@ public final class RelationalRules {
             .withRule("constraint", CONSTRAINTS)
             .withRule("index", INDEXES)
             .withRule("trigger", TRIGGERS)
+            .withRule("compound", COMPOUND_TRIGGERS)
             .withRule("procedure", PROCEDURES)
             .withRule("documentary", DOCUMENTARY);
 

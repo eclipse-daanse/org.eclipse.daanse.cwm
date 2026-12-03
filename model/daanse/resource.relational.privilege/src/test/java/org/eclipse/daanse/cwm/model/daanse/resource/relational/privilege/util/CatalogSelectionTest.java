@@ -89,6 +89,8 @@ class CatalogSelectionTest {
             named("constraint", CatalogSelection.Builder::constraints, CatalogSelection.Builder::withoutConstraints),
             named("index", CatalogSelection.Builder::indexes, CatalogSelection.Builder::withoutIndexes),
             named("trigger", CatalogSelection.Builder::triggers, CatalogSelection.Builder::withoutTriggers),
+            named("compound", CatalogSelection.Builder::compoundTriggers,
+                    CatalogSelection.Builder::withoutCompoundTriggers),
             named("procedure", CatalogSelection.Builder::procedures, CatalogSelection.Builder::withoutProcedures),
             named("comment", CatalogSelection.Builder::comments, CatalogSelection.Builder::withoutComments),
             named("documentary", CatalogSelection.Builder::documentary, CatalogSelection.Builder::withoutDocumentary),
@@ -183,7 +185,10 @@ class CatalogSelectionTest {
         }
     }
 
-    /** The shop with its grants, a system schema with a system table, a temporary table, a materialized view. */
+    /**
+     * The shop with its grants, a system schema with a system table, a temporary table, a materialized view, a
+     * compound trigger.
+     */
     private static List<ModelElement> elements() {
         ShopWithGrants shop = new ShopWithGrants();
         Schema sys = Schemas.create(shop.shop, "sys");
@@ -195,6 +200,7 @@ class CatalogSelectionTest {
         View totals = Views.create(shop.sales, "mv_totals", "SELECT 1");
         TaggedValues.set(totals, RelationalRules.MATERIALIZED_TAG, "true");
         TaggedValues.set(shop.orders, "audit", "yes");
+        TaggedValues.set(shop.trigger, RelationalRules.COMPOUND_TAG, "INSERT OR UPDATE");
         List<ModelElement> elements = new ArrayList<>();
         elements.add(shop.shop);
         shop.shop.eAllContents().forEachRemaining(e -> {

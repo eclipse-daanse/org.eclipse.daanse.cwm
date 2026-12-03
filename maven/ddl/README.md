@@ -124,7 +124,8 @@ where a foreign key or a view refers into a schema the model lists later:
    what: a view or a column default that calls a function of the model is created before the
    function and fails; create such a function in a script of its own first.
 9. triggers, each with a function of its own where the dialect keeps the body apart
-   (`<trigger>_fn`); a routine of that name in the model comes with its trigger only
+   (`<trigger>_fn`); a routine of that name in the model comes with its trigger only. A compound
+   trigger (tagged `compound`) is written with its body, `FOR <events> ON <table>`, for Oracle
 10. `CREATE ROLE` for the roles in the model (parties marked `databaseRole`, model
    [`resource.relational.privilege`](../../model/daanse/resource.relational.privilege)),
    `CREATE USER` for its users (parties marked `databaseUser`) where the dialect has users, and
@@ -245,6 +246,7 @@ strict: the dialect cannot write what the model holds, in 1 case:
 | a row trigger (`actionOrientation = ROW`), for SQL Server | a statement trigger | the dialect writes no `FOR EACH ROW`, and a SQL Server trigger fires once per statement |
 | a `BEFORE` trigger, for SQL Server | an `AFTER` trigger | SQL Server has `AFTER` and `INSTEAD OF` triggers only |
 | a statement trigger (`actionOrientation = STATEMENT`), for MySQL and MariaDB | left out | the database has row triggers only; a row trigger fires for each row, not once per statement, and not at all for a statement that changes no row |
+| a compound trigger (tagged `compound`), except for Oracle | left out | only Oracle has compound triggers; a trigger of one timing would fire at the wrong time, and its body is Oracle's |
 | a trigger with a `WHEN` condition, for SQL Server | left out | SQL Server has no condition on a trigger, and without it the trigger fires for every row; write the condition into the body, over the `inserted` and `deleted` rows. MySQL and MariaDB have none either: their dialect writes the condition into the body, `BEGIN IF (condition) THEN … END IF; END` |
 | a function or procedure in a language the dialect writes no routines in (every routine for H2, DuckDB and ANSI) | left out | the dialect writes routines in its own languages only |
 | a function the model gives no result type (a `RETURN` parameter), as one read from PostgreSQL | left out | the dialect needs the type a function returns; PostgreSQL's metadata do not report it |

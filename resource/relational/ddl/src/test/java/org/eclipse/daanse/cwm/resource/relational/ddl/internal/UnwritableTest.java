@@ -32,9 +32,11 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.Trigger;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ActionOrientationType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ConditionTimingType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.DeferrabilityType;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.EventManipulationType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ColumnSets;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalRules;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.SQLIndexes;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Triggers;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.PrivilegeFactory;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.RolePrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util.PrivilegeStereotypes;
@@ -185,6 +187,30 @@ class UnwritableTest {
                         .extracting(Unwritable::element, Unwritable::what, Unwritable::instead)
                         .containsExactly(org.assertj.core.groups.Tuple.tuple("trigger sales.trg_orders_audit",
                                 "WHEN TOTAL > 0", "left out")));
+    }
+
+    /**
+     * Only Oracle has compound triggers: SQL Server, which writes every other trigger as an
+     * {@code AFTER} trigger, leaves a compound one out with what keeps its body, or, strict, the
+     * create and the drop script fail naming it.
+     */
+    @Test
+    void aCompoundTriggerWhereTheDialectHasNone() {
+        SqlGenFixture f = SqlGenFixture.build("sales", sqlServer);
+        Trigger trigger = f.attachTrigger(f.orders, "trg_orders_audit",
+                "COMPOUND TRIGGER AFTER EACH ROW IS BEGIN NULL; END AFTER EACH ROW; END trg_orders_audit;");
+        Triggers.markCompound(trigger, List.of(EventManipulationType.INSERT, EventManipulationType.UPDATE));
+        f.schema.getOwnedElement().add(trigger);
+        DdlGeneratorImpl strict = new DdlGeneratorImpl(sqlServer, STRICT);
+
+        assertThat(new DdlGeneratorImpl(sqlServer).create(List.of(f.schema)))
+                .noneMatch(s -> s.element() == trigger).noneMatch(s -> s.sql().contains("trg_orders_audit"));
+        assertThat(new DdlGeneratorImpl(sqlServer).createElement(trigger)).isEmpty();
+        assertThatThrownBy(() -> strict.create(List.of(f.schema))).isInstanceOfSatisfying(UnwritableException.class,
+                e -> assertThat(e.cases()).extracting(Unwritable::element, Unwritable::what, Unwritable::instead)
+                        .containsExactly(org.assertj.core.groups.Tuple.tuple("trigger sales.trg_orders_audit",
+                                "COMPOUND TRIGGER", "left out")));
+        assertThatThrownBy(() -> strict.dropElement(trigger)).isInstanceOf(UnwritableException.class);
     }
 
     /** MySQL keeps no comment on a view: it is left out, or, strict, the generation fails. */
