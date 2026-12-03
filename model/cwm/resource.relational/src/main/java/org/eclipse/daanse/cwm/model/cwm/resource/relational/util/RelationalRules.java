@@ -55,6 +55,9 @@ import org.eclipse.emf.ecore.EClass;
  * <tr><td>{@code is:system}, {@code is:temporary}</td><td>{@link #SYSTEM_TABLES}, {@link #TEMPORARY_TABLES}</td>
  * <td>tables the database keeps for itself ({@code Table.isSystem}), temporary tables
  * ({@code Table.isTemporary})</td></tr>
+ * <tr><td>{@code is:systemSchema}</td><td>{@link #SYSTEM_SCHEMAS}</td>
+ * <td>schemas the database keeps for itself, tagged {@code RelationalNames.SYSTEM_SCHEMA_TAG} =
+ * {@code true}; what they hold follows by the owner rule</td></tr>
  * <tr><td>{@code is:materialized}</td><td>{@link #MATERIALIZED}</td>
  * <td>what carries the tagged value {@value #MATERIALIZED_TAG} = {@code true}: views whose rows the
  * database stores</td></tr>
@@ -134,6 +137,13 @@ public final class RelationalRules {
             .and(ElementRule.of("system table", e -> e instanceof Table t && t.isIsSystem()))
             .describedAs("is:system");
 
+    /**
+     * {@code is:systemSchema}: schemas the database keeps for itself, tagged
+     * {@link RelationalNames#SYSTEM_SCHEMA_TAG} {@code true} by a reader of the database.
+     */
+    public static final ElementRule SYSTEM_SCHEMAS = ElementRules.kind(RelationalPackage.Literals.SCHEMA)
+            .and(ElementRules.tagged(RelationalNames.SYSTEM_SCHEMA_TAG, "true")).describedAs("is:systemSchema");
+
     /** {@code is:temporary}: temporary tables, {@code Table.isTemporary}. */
     public static final ElementRule TEMPORARY_TABLES = ElementRules.kind(RelationalPackage.Literals.TABLE)
             .and(ElementRule.of("temporary table", e -> e instanceof Table t && t.isIsTemporary()))
@@ -182,6 +192,7 @@ public final class RelationalRules {
             .withRule("table", TABLES)
             .withRule("view", VIEWS)
             .withRule("system", SYSTEM_TABLES)
+            .withRule("systemSchema", SYSTEM_SCHEMAS)
             .withRule("temporary", TEMPORARY_TABLES)
             .withRule("materialized", MATERIALIZED)
             .withRule("primaryKey", PRIMARY_KEYS)

@@ -24,6 +24,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.ForeignKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLIndex;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.UniqueConstraint;
@@ -215,5 +216,54 @@ class JdbcToCwmLoaderRoundTripOracleTest {
                     "DROP TABLE \"ORDERS\" CASCADE CONSTRAINTS",
                     "DROP TABLE \"CUSTOMERS\" CASCADE CONSTRAINTS");
         }
+    }
+
+    /**
+     * The timestamps with time zone and the intervals, which have no JDBC type of their own in a
+     * snapshot of Oracle's dictionary: each column gets a type of the catalog under the name the
+     * dictionary gives it, precision included, with the JDBC code {@link Types#OTHER}; Oracle's DDL
+     * writes the name as it is, and the table read back has the same types.
+     */
+    @Test
+    void oraclesOwnTypesComeBackAsTheyAreWritten() throws Exception {
+        List<String> columns = List.of("TSTZ", "TSLTZ", "IYM", "IDS");
+        List<String> types = List.of("TIMESTAMP(6) WITH TIME ZONE", "TIMESTAMP(6) WITH LOCAL TIME ZONE",
+                "INTERVAL YEAR(2) TO MONTH", "INTERVAL DAY(2) TO SECOND(6)");
+        RoundTripFixture.executeAll(connection, List.of("""
+                CREATE TABLE "RT"."MOMENTS" ("TSTZ" TIMESTAMP(6) WITH TIME ZONE,
+                    "TSLTZ" TIMESTAMP(6) WITH LOCAL TIME ZONE, "IYM" INTERVAL YEAR(2) TO MONTH,
+                    "IDS" INTERVAL DAY(2) TO SECOND(6))"""));
+        try {
+            Table moments = moments();
+            assertThat(ColumnSets.columns(moments)).extracting(Column::getName).containsExactlyElementsOf(columns);
+            assertThat(ColumnSets.columns(moments)).extracting(c -> ((SQLSimpleType) c.getType()).getName())
+                    .containsExactlyElementsOf(types);
+            assertThat(ColumnSets.columns(moments)).extracting(RoundTripFixture::jdbcType)
+                    .containsOnly(Types.OTHER);
+
+            List<String> ddl = new DdlGeneratorFactoryImpl()
+                    .create(dialect, DdlSettings.defaults().withCreateSchema(false))
+                    .createSchema((Schema) moments.getNamespace());
+            String createTable = ddl.stream().filter(sql -> sql.contains("CREATE TABLE")).findFirst().orElseThrow();
+            for (int i = 0; i < columns.size(); i++) {
+                assertThat(createTable).contains("\"" + columns.get(i) + "\" " + types.get(i));
+            }
+
+            RoundTripFixture.executeAll(connection, List.of("DROP TABLE \"RT\".\"MOMENTS\""));
+            RoundTripFixture.executeAll(connection, ddl);
+            assertThat(ColumnSets.columns(moments())).extracting(c -> ((SQLSimpleType) c.getType()).getName())
+                    .containsExactlyElementsOf(types);
+        } finally {
+            RoundTripFixture.executeIgnoring(connection, "DROP TABLE \"RT\".\"MOMENTS\"");
+        }
+    }
+
+    private Table moments() throws Exception {
+        MetaInfo info = DB_SERVICE.createMetaInfo(connection, new OracleMetadataProvider());
+        Catalog catalog = new CwmLoaderImpl().load(info, JdbcToCwmConfig.defaults().withCatalogName("RT")
+                .withSelection(Selection.parse(RelationalRules.VOCABULARY, "table:RT.MOMENTS")));
+        Schema schema = Catalogs.schemas(catalog).stream().filter(sc -> "RT".equals(sc.getName())).findFirst()
+                .orElseThrow();
+        return Schemas.tables(schema).stream().filter(t -> "MOMENTS".equals(t.getName())).findFirst().orElseThrow();
     }
 }

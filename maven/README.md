@@ -85,6 +85,7 @@ table left out).
 | `tag:materialized=true`, `tag:x` | elements with that tagged value |
 | `stereotype:databaseUser` | elements with that stereotype |
 | `is:table`, `is:view`, `is:system`, `is:temporary`, `is:materialized` | tables, views, system tables, temporary tables, materialized views |
+| `is:systemSchema` | the schemas the database keeps for itself (`daanse.jdbc.systemSchema=true`), with all they hold |
 | `is:primaryKey`, `is:unique`, `is:check`, `is:foreignKey` | the keys and constraints by kind; `is:unique` does not take the primary keys |
 | `is:constraint` | unique constraints, checks and foreign keys, not the primary keys |
 | `is:index`, `is:trigger`, `is:procedure` | indexes, triggers, procedures and functions |
@@ -107,11 +108,35 @@ An include rule that matches nothing fails the goal, naming the rule: it is usua
 name. An exclude rule that matches nothing does not, so one selection serves a model and a
 database that holds less of it. Each plugin's README says what is particular to its side.
 
+`cwm-jdbc:import` does not read a schema the rules leave out as a whole: one an exclude rule
+matches (`!schema:SYS`, `!is:systemSchema`), or one no include rule names where every include rule
+that can take a table names schemas (`schema:SHOP` with `party:SHOP*` reads `SHOP` alone). The
+catalog is the same as if everything were read and cut afterwards; the roles and users are read as
+before, so `!schema:SYS` keeps the Oracle user `SYS` as a party. Which schemas a database keeps for
+itself its metadata provider says, from the database's own catalog where it has one: Oracle the
+users with `ORACLE_MAINTAINED = 'Y'`, PostgreSQL `information_schema` and those starting with
+`pg_`, SQL Server `sys`, `INFORMATION_SCHEMA` and those of the fixed database roles and `guest`,
+MySQL and MariaDB `mysql`, `sys`, `information_schema`, `performance_schema`, H2
+`INFORMATION_SCHEMA` (and `PG_CATALOG` in PostgreSQL mode), DuckDB `information_schema` and
+`pg_catalog`; `dbo`, `public` and `main` are no such schemas.
+
 In Java the same rules are parsed with `Selection.parse(PrivilegeRules.VOCABULARY, rules)` (or
 `CwmJdbcImport.selection(rules)`, `CwmJdbcExport.selection(rules)`, `CwmDdlScripts.selection(rules)`),
-or built in code:
-`Selection.builder().include(RelationalRules.inSchema("sales")).exclude(RelationalRules.table("tmp_*"))
-.include(PrivilegeRules.ROLES).build()`.
+or written with methods, one to take and one, `without…`, to leave out for each selector and each
+`is:` name, each adding the rule its text parses to:
+
+```java
+Selection selection = CatalogSelection.builder()
+        .schema("sales", "stock")   // schema:sales, schema:stock
+        .withoutSystemSchemas()     // !is:systemSchema
+        .party("shop*")             // party:shop*
+        .withoutTable("tmp_*")      // !table:tmp_*
+        .withoutPrivileges()        // !is:privilege
+        .build();
+```
+
+`CatalogSelection` is in `org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util`;
+rules of one's own go in with its `include` and `exclude`.
 
 ## Building
 

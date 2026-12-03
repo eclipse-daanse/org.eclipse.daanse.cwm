@@ -16,6 +16,7 @@ package org.eclipse.daanse.cwm.resource.relational.load.jdbc.api;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Selection;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.UnmatchedRulesException;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
+import org.eclipse.daanse.sql.jdbc.api.SchemaFilter;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
 
 /**
@@ -59,4 +60,20 @@ public interface CwmLoader {
      *                                 nothing in the database, usually a mistyped name
      */
     Catalog load(MetaInfo info, JdbcToCwmConfig config);
+
+    /**
+     * The schemas of which a load with {@code config} may keep something, for a snapshot that reads no
+     * other ({@code SnapshotBuilder.createMetaInfo(connection, provider, strict, schemas)}). It rejects
+     * a schema the selection leaves out as a whole: one an exclude rule matches, or, where there are
+     * include rules, one none of them selects or can reach anything in. The catalog of the decision is
+     * named as {@link #load} names it, by {@code config}, else by the database product. A catalog
+     * loaded from a snapshot read with this filter is the one loaded from a snapshot of everything.
+     * The default implementation reads every schema.
+     *
+     * @param databaseProductName the name the database gives its product, as
+     *                            {@code DatabaseMetaData.getDatabaseProductName()} reports it
+     */
+    default SchemaFilter schemaFilter(JdbcToCwmConfig config, String databaseProductName) {
+        return SchemaFilter.EVERY_SCHEMA;
+    }
 }

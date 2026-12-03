@@ -35,9 +35,16 @@
       <artifactId>org.eclipse.daanse.cwm.resource.relational.jdbc.standalone</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- one log: the SQL library writes to SLF4J, the CWM loaders to System.Logger -->
     <dependency>
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-simple</artifactId>
+      <version>${slf4j.version}</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-jdk-platform-logging</artifactId>
       <version>${slf4j.version}</version>
       <scope>runtime</scope>
     </dependency>

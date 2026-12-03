@@ -39,6 +39,14 @@ Catalog sales = CwmJdbcImport.load(connection, JdbcToCwmConfig.defaults().withCa
         .withSelection(CwmJdbcImport.selection(List.of("schema:sales", "is:role"))));
 CwmPackages.save(Path.of("target", CwmJdbcImport.fileName(sales)), List.of(sales));
 
+// or with the rules written as methods: the same selection as the texts in the comment
+Catalog own = CwmJdbcImport.load(connection, JdbcToCwmConfig.defaults().withCatalogName("shop")
+        .withSelection(CatalogSelection.builder()
+                .withoutSystemSchemas()     // !is:systemSchema
+                .withoutSchema("audit")     // !schema:audit
+                .withoutPrivileges()        // !is:privilege
+                .build()));
+
 // or read what the connected user may see, instead of the whole database
 Catalog mine = CwmJdbcImport.load(connection, JdbcToCwmConfig.defaults().withCatalogName("shop")
         .withScope(MetadataScope.USER));
@@ -63,6 +71,18 @@ the tagged value `daanse.jdbc.scope` (`RelationalNames.SCOPE_TAG`) is the scope 
 `daanse.jdbc.scope.requested` (`RelationalNames.REQUESTED_SCOPE_TAG`) the scope it was asked for,
 where the two differ. The right each database wants, and what each shows a user, is shown by the
 example [`jdbc.load`](../../../examples/jdbc.load/README.md).
+
+## Reading: the schemas the selection leaves out
+
+A schema the selection leaves out as a whole is not read: neither its tables, views and routines
+nor the grants on them are asked for. That is a schema an exclude rule matches (`!schema:audit`,
+`!is:systemSchema`), or one no include rule names where every include rule that can take a table
+names schemas (`schema:sales`, beside `party:`, `is:role` or `is:privilege`). The catalog is the
+one reading everything and cutting afterwards would give; the roles, users and memberships are read
+as before. The schemas the database keeps for itself, as its metadata provider names them, carry
+`daanse.jdbc.systemSchema=true` (`RelationalNames.SYSTEM_SCHEMA_TAG`), which `is:systemSchema`
+tests; the DDL does not write the tagged value and a comparison does not compare it. The log names
+at INFO how many schemas were not read, at DEBUG which.
 
 ## Writing
 
@@ -127,12 +147,39 @@ example [`jdbc.load`](../../../examples/jdbc.load/README.md).
   database is read as the rules select, so a table there beyond the written ones shows as a
   difference.
 
+## Logging
+
+`load` logs each of its steps at INFO: the Daanse SQL library what it reads of the database, step by
+step with its count and its source (the metadata provider or plain JDBC); this module and
+the loaders the snapshot, the structure, the parties and privileges, and what the selection kept of
+how many. The SQL library writes to SLF4J, the loaders and `CwmJdbcImport` to `System.Logger`. An
+application that logs through SLF4J puts the bridge `org.slf4j:slf4j-jdk-platform-logging` (in the
+version of its `slf4j-api`) on its runtime class path, and both come out in one log, at the levels of
+its SLF4J back end. The module does not bring the bridge itself: it is a library, and the bridge
+decides for the whole JVM where `System.Logger` writes. Without it, `System.Logger` writes to
+`java.util.logging`, by default INFO and above to the console. The example
+[`jdbc.load`](../../../examples/jdbc.load/README.md) has the bridge beside `slf4j-simple`:
+
+```text
+-Dorg.slf4j.simpleLogger.defaultLogLevel=info
+-Dorg.slf4j.simpleLogger.log.org.eclipse.daanse.sql.jdbc=debug
+-Dorg.slf4j.simpleLogger.log.org.eclipse.daanse.cwm.resource.relational=trace
+```
+
+DEBUG adds a line per schema, per table where JDBC is asked table by table, and per grant left out;
+TRACE a line per table and view the selection keeps or leaves out, and per party with its kind.
+
 ## Tests
 
-`CwmJdbcImportTest` connects through a class loader, loads by URL and from a `DataSource`, reads the
-roles and privileges as the rules select them (PostgreSQL in a container), fails on an include
-rule that matches nothing, and reads H2 strictly in `DATABASE` and in `USER`, each catalog tagged
-with its scope. `CwmJdbcExportTest` writes into H2 and DuckDB in the process, again and
+`CwmJdbcImportReadsWhatTheSelectionKeepsTest` loads H2 by a number of selections, among them
+`!schema:SECRET`, `schema:SHOP`, `schema:SHOP` with `party:*`, `table:ORDERS`, `!is:systemSchema`
+and none, and compares each catalog with the one of a snapshot of everything cut afterwards; a
+connection that notes what it is asked shows that a schema left out is never named; on PostgreSQL
+the same with roles, users and grants on a schema left out; an include rule that matches nothing
+fails as before. `CwmJdbcImportTest` connects through a class loader, loads by URL and from a
+`DataSource`, reads the roles and privileges as the rules select them (PostgreSQL in a
+container), fails on an include rule that matches nothing, and reads H2 strictly in `DATABASE` and
+in `USER`, each catalog tagged with its scope. `CwmJdbcExportTest` writes into H2 and DuckDB in the process, again and
 again with `dropFirst`, reads back with `readBack()` and compares with `CatalogDiffer` under
 `Tolerance.roundTrip`: no differences; read back by the rules alone, H2's own schemas come too,
 while `readBack()` reads the written schemas and shows a table added there; DuckDB gets one schema

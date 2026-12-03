@@ -106,6 +106,14 @@ public final class RelationalNames {
      */
     public static final String REQUESTED_SCOPE_TAG = "daanse.jdbc.scope.requested";
 
+    /**
+     * The tag that marks a schema the database keeps for itself, its dictionary or the schema of one
+     * of its components, with the value {@code true}; the rule {@code is:systemSchema} selects it. A
+     * reader sets it where the database says so. It tells where the schema comes from, not what it
+     * is: the DDL generator does not write it and a comparison of two catalogs does not compare it.
+     */
+    public static final String SYSTEM_SCHEMA_TAG = "daanse.jdbc.systemSchema";
+
     /** The value of {@link #SCOPE_TAG} for a catalog of the whole database. */
     public static final String SCOPE_DATABASE = "DATABASE";
 

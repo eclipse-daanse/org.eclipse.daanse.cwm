@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
@@ -36,6 +37,8 @@ import java.util.TreeSet;
 import org.assertj.core.api.SoftAssertions;
 import org.eclipse.daanse.cwm.emf.standalone.impl.CwmPackages;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Catalogs;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util.PrivilegeModelValidator;
 import org.eclipse.daanse.cwm.resource.relational.diff.api.CatalogDiffer;
 import org.eclipse.daanse.cwm.resource.relational.jdbc.standalone.CwmJdbcImport;
@@ -291,6 +294,31 @@ abstract class WholeDatabaseContract {
                 .doesNotContainAnyElementsOf(READING);
     }
 
+    /**
+     * With {@code !is:systemSchema} alone the catalog holds the schemas of the shop and none of those
+     * the database keeps for itself; the snapshot names none of those in what it asks the database,
+     * through the metadata of the connection or as a statement's parameter.
+     */
+    @Test
+    void theSchemasOfTheDatabaseAreLeftOutUnread() throws SQLException {
+        List<String> named = Collections.synchronizedList(new ArrayList<>());
+        Set<String> system;
+        Catalog catalog;
+        try (Connection reader = catalogReader()) {
+            system = MetadataProviders.forConnection(reader, MetadataScope.DATABASE).orElseThrow()
+                    .getSystemSchemas(reader);
+            catalog = CwmJdbcImport.load(naming(reader, named),
+                    LoadDatabase.config("shop", List.of("!is:systemSchema"), MetadataScope.DATABASE));
+        }
+        List<String> schemas = Catalogs.schemas(catalog).stream().map(Schema::getName).toList();
+        System.out.println(getClass().getSimpleName() + ", the schemas of the database: " + new TreeSet<>(system));
+        System.out.println(getClass().getSimpleName() + ", the schemas read with !is:systemSchema: " + schemas);
+
+        assertThat(system).as("the schemas the database keeps for itself").isNotEmpty();
+        assertThat(schemas).contains(spelled("shop"), spelled("stock")).doesNotContainAnyElementsOf(system);
+        assertThat(named).as("what the snapshot named").isNotEmpty().doesNotContainAnyElementsOf(system);
+    }
+
     @Test
     void theCatalogIsSavedAsXmiAndReadBackTheSame(@TempDir Path directory) {
         for (Catalog catalog : List.of(database, user)) {
@@ -395,6 +423,48 @@ abstract class WholeDatabaseContract {
                     }
                     return result;
                 });
+    }
+
+    /**
+     * {@code target}, noting in {@code named} each text handed to the metadata of the connection or
+     * bound to a prepared statement, a name pattern without its escapes.
+     */
+    private static Connection naming(Connection target, List<String> named) throws SQLException {
+        String escape = target.getMetaData().getSearchStringEscape();
+        ClassLoader loader = WholeDatabaseContract.class.getClassLoader();
+        return (Connection) Proxy.newProxyInstance(loader, new Class<?>[] { Connection.class },
+                (proxy, method, args) -> {
+                    Object result = call(target, method, args);
+                    if (result instanceof DatabaseMetaData meta && "getMetaData".equals(method.getName())) {
+                        return Proxy.newProxyInstance(loader, new Class<?>[] { DatabaseMetaData.class },
+                                (p, m, a) -> {
+                                    note(a, escape, named);
+                                    return "getConnection".equals(m.getName()) ? proxy : call(meta, m, a);
+                                });
+                    }
+                    if (result instanceof PreparedStatement statement
+                            && "prepareStatement".equals(method.getName())) {
+                        return Proxy.newProxyInstance(loader, new Class<?>[] { PreparedStatement.class },
+                                (p, m, a) -> {
+                                    if (m.getName().startsWith("set")) {
+                                        note(a, escape, named);
+                                    }
+                                    return "getConnection".equals(m.getName()) ? proxy : call(statement, m, a);
+                                });
+                    }
+                    return result;
+                });
+    }
+
+    private static void note(Object[] args, String escape, List<String> named) {
+        if (args == null) {
+            return;
+        }
+        for (Object arg : args) {
+            if (arg instanceof String text) {
+                named.add(escape == null || escape.isEmpty() ? text : text.replace(escape, ""));
+            }
+        }
     }
 
     private static Object call(Object target, Method method, Object[] args) throws Throwable {
