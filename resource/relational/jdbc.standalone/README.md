@@ -64,18 +64,21 @@ found by the product name the driver reports. An application that reads and writ
 | H2 | `org.eclipse.daanse.sql.dialect.db.h2` | `com.h2database:h2` |
 | DuckDB | `org.eclipse.daanse.sql.dialect.db.duckdb` | `org.duckdb:duckdb_jdbc` |
 
-Without the module of its database the import reads the JDBC metadata alone, as far as the driver
-shows them to the user, and warns, naming the module to add:
+Without the module of its database the import reads the JDBC metadata alone, which show what the
+connected user sees, and warns, naming the module to add:
 
 ```text
-WARNING: no metadata provider for Oracle: add org.eclipse.daanse.sql.dialect.db.oracle; reading the JDBC metadata alone
+WARNING: no metadata provider for Oracle: add org.eclipse.daanse.sql.dialect.db.oracle; reading the JDBC metadata alone, in scope USER
 ```
 
-A strict read in scope `DATABASE` (`withStrictScope(true)`) fails instead, before anything is read,
-with a `MetadataScopeException` that names the module: the JDBC metadata show what the user sees,
-not the whole database. The export needs the dialect and fails without it, with an
-`IllegalStateException`: `no dialect for Oracle: add org.eclipse.daanse.sql.dialect.db.oracle`.
-A database no module knows is read through the JDBC metadata without a warning.
+A database no module knows (Derby, SQLite, …) is read the same way, with a warning only where
+`DATABASE` was asked for. The catalog of either says `daanse.jdbc.scope` = `USER` and, where `DATABASE` was asked
+for, `daanse.jdbc.scope.requested` = `DATABASE`, as the catalog of a connection without the right
+to read the whole database does. A strict read in scope `DATABASE` (`withStrictScope(true)`) fails
+instead, before anything is read, with a `MetadataScopeException` that names the module, or, for a
+database no module knows, says that there is no metadata provider for it. The export needs the
+dialect and fails without it, with an `IllegalStateException`:
+`no dialect for Oracle: add org.eclipse.daanse.sql.dialect.db.oracle`.
 
 ## Example
 
@@ -122,7 +125,8 @@ that accepts the URL, finally `DriverManager`.
 the default, the whole database as its administrator sees it, or `MetadataScope.USER`, what the
 connected user may see, the objects it holds a right on, the roles it holds and the grants that
 concern it. The metadata provider of the database chooses how
-(`MetadataProviders.forConnection(connection, scope)`). Some databases want a right for
+(`MetadataProviders.forConnection(connection, scope)`); without one the JDBC metadata are read, in
+`USER` (see [Databases](#databases)). Some databases want a right for
 `DATABASE`; a connection that lacks it is read in `USER`, the whole snapshot, and with
 `withStrictScope(true)` the call fails instead, before anything is read, with a
 `MetadataScopeException` (an `SQLException`) that names the right. The catalog says what it holds:
@@ -239,7 +243,9 @@ the same with roles, users and grants on a schema left out; an include rule that
 fails as before. `CwmJdbcImportTest` connects through a class loader, loads by URL and from a
 `DataSource`, reads the roles and privileges as the rules select them (PostgreSQL in a
 container), fails on an include rule that matches nothing, and reads H2 strictly in `DATABASE` and
-in `USER`, each catalog tagged with its scope. `CwmJdbcExportTest` writes into H2 and DuckDB in the process, again and
+in `USER`, each catalog tagged with its scope; H2 reporting Oracle, whose module is missing, or
+Derby, which no module knows, is read in `USER`, asked for `DATABASE`, and a strict read in
+`DATABASE` fails for both. `CwmJdbcExportTest` writes into H2 and DuckDB in the process, again and
 again with `dropFirst`, reads back with `readBack()` and compares with `CatalogDiffer` under
 `Tolerance.roundTrip`: no differences; read back by the rules alone, H2's own schemas come too,
 while `readBack()` reads the written schemas and shows a table added there; DuckDB gets one schema

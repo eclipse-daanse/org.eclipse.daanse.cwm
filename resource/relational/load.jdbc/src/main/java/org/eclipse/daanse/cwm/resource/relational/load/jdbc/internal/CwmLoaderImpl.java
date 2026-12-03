@@ -265,19 +265,15 @@ public final class CwmLoaderImpl implements CwmLoader {
     /**
      * Tags {@code catalog} with the scope the snapshot was read in, {@link RelationalNames#SCOPE_TAG},
      * and, where it was asked for another, with that one, {@link RelationalNames#REQUESTED_SCOPE_TAG}.
-     * A snapshot that names no scope is one of the whole database.
+     * A snapshot that names no scope claims no more than what the connected user sees, {@code USER}.
      */
     private static void tagScope(Catalog catalog, StructureInfo structure) {
-        MetadataScope read = scopeOrDatabase(structure.scope());
-        MetadataScope requested = scopeOrDatabase(structure.requestedScope());
+        MetadataScope read = structure.scope() == null ? MetadataScope.USER : structure.scope();
+        MetadataScope requested = structure.requestedScope();
         TaggedValues.set(catalog, RelationalNames.SCOPE_TAG, scopeValue(read));
-        if (requested != read) {
+        if (requested != null && requested != read) {
             TaggedValues.set(catalog, RelationalNames.REQUESTED_SCOPE_TAG, scopeValue(requested));
         }
-    }
-
-    private static MetadataScope scopeOrDatabase(MetadataScope scope) {
-        return scope == null ? MetadataScope.DATABASE : scope;
     }
 
     private static String scopeValue(MetadataScope scope) {

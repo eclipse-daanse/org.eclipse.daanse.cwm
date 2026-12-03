@@ -113,9 +113,10 @@ readable `href`, and a later import of the same database keeps the ids.
 
 How much the database reports depends on its metadata provider: PostgreSQL, Oracle, SQL Server,
 MySQL, MariaDB, H2 and DuckDB have their own, every other database is read through standard JDBC
-metadata. A model written as DDL and read back is the model that was written, keys, constraints,
-foreign keys, indexes, views and comments included, on H2, DuckDB, PostgreSQL, MariaDB, MySQL, SQL
-Server and Oracle, under the tolerances of `Tolerance.roundTrip` in
+metadata, which show what the connected user sees: its catalog says `USER`, asked for `DATABASE`
+where `scope` is `database`. A model written as DDL and read back is the model that was written,
+keys, constraints, foreign keys, indexes, views and comments included, on H2, DuckDB, PostgreSQL,
+MariaDB, MySQL, SQL Server and Oracle, under the tolerances of `Tolerance.roundTrip` in
 [`resource/relational/diff`](../../resource/relational/diff) for what each spells its own way; MySQL
 reports a string default without its quotes (`DEFAULT 'NEW'` as `NEW`), so such a default does not
 read back as written. A trigger whose body the DDL put into a procedure of its own (PostgreSQL,
@@ -153,7 +154,7 @@ are those of both goals; the settings of the export alone are in
 | `catalogName` | `cwm-jdbc.catalogName` | string | the database's name | Name of the CWM catalog (and of the file). |
 | `selection` | `cwm-jdbc.selection` | list of rules | everything | What is read, one [rule](../README.md#selection-rules) per `<rule>` element (on the command line comma-separated). An include rule that matches nothing fails the goal. |
 | `scope` | `cwm-jdbc.scope` | `database` or `user` | `database` | From whose point of view the database is read: `database`, the whole database, every schema, object, role, membership and grant; `user`, what the connected user may see. Most databases allow the whole only with a right (Oracle `SELECT_CATALOG_ROLE`, SQL Server `VIEW DEFINITION`, MySQL `SELECT, SHOW VIEW, TRIGGER ON *.*`, MariaDB these and `EXECUTE`); a connection without it is read as its user sees it, and the catalog says so (see [What you get](#what-you-get)). Another value fails the goal. |
-| `strictScope` | `cwm-jdbc.strictScope` | boolean | `false` | Fail the goal, before anything is read, where the connection may not read in `scope`, naming the right it lacks, instead of reading what its user may see. |
+| `strictScope` | `cwm-jdbc.strictScope` | boolean | `false` | Fail the goal, before anything is read, where the connection may not read in `scope`, naming the right it lacks or that the database has no metadata provider, instead of reading what its user may see. |
 
 ### Output
 
@@ -400,6 +401,7 @@ A remote DuckDB server (the `quack:` protocol) is no JDBC URL: it is attached by
 | an include rule that matches nothing, e.g. a mistyped schema | build fails: `This rule matches nothing in <catalog>: schema:salse` |
 | `scope` is neither `database` nor `user` | build fails: `scope 'users' is neither database nor user` |
 | `strictScope` and the connection may not read in `scope` | build fails before anything is read, naming the database, both scopes and the right the connection lacks |
+| `strictScope`, `scope` `database` and a database without a metadata provider of its own | build fails before anything is read: `… scope DATABASE needs a metadata provider, and there is none for <product>` |
 | `serverId` names no `<server>` | build fails |
 | a `drivers` entry is no `groupId:artifactId:version` | build fails |
 | a driver of `drivers` cannot be resolved | build fails with the resolver's message |

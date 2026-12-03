@@ -49,6 +49,12 @@
       <artifactId>org.eclipse.daanse.sql.jdbc.impl</artifactId>
       <version>${jdbc-db.version}</version>
     </dependency>
+    <!-- the snapshot of a database read through the JDBC metadata alone, recorded in scope USER -->
+    <dependency>
+      <groupId>org.eclipse.daanse</groupId>
+      <artifactId>org.eclipse.daanse.sql.jdbc.record</artifactId>
+      <version>${jdbc-db.version}</version>
+    </dependency>
     <!-- the DDL of a model per dialect, and the dialect of a connection -->
     <dependency>
       <groupId>org.eclipse.daanse</groupId>

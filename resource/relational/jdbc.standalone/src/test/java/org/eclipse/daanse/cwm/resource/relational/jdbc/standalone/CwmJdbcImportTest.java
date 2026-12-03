@@ -12,6 +12,8 @@ package org.eclipse.daanse.cwm.resource.relational.jdbc.standalone;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,7 +21,12 @@ import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Formatter;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.SimpleFormatter;
 
 import org.eclipse.daanse.cwm.emf.standalone.impl.CwmPackages;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
@@ -41,6 +48,7 @@ import org.eclipse.daanse.jdbc.datasource.testkit.postgresql.PostgresDatabasePro
 import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
 import org.eclipse.daanse.sql.jdbc.api.MetadataScopeException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Connect by URL with the driver of a given class loader, load, select by rules. */
@@ -227,6 +235,123 @@ class CwmJdbcImportTest {
                         + " on the class path");
         assertThat(CwmJdbcImport.providerModule(oracle.getMetaData()))
                 .contains("org.eclipse.daanse.sql.dialect.db.oracle");
+    }
+
+    /**
+     * Without the module of its database, here Oracle's, the JDBC metadata are read alone, as the
+     * connected user sees them: the catalog says {@code USER}, asked for {@code DATABASE}, and the
+     * log names the module. H2 stands in for Oracle.
+     */
+    @Test
+    void withoutTheModuleOfTheDatabaseTheCatalogIsOneOfWhatTheUserSees() throws Throwable {
+        String url = "jdbc:h2:mem:oracle;DB_CLOSE_DELAY=-1";
+        try (Connection h2 = Connections.connect(url, "sa", "", null, getClass().getClassLoader());
+                Statement s = h2.createStatement()) {
+            s.execute("CREATE SCHEMA SHOP");
+            s.execute("CREATE TABLE SHOP.ITEM (ID BIGINT PRIMARY KEY)");
+            Connection oracle = reporting(h2, "Oracle", "jdbc:oracle:thin:@//db:1521/FREEPDB1");
+            Catalog[] read = new Catalog[1];
+
+            List<String> log = logOf(() -> read[0] = CwmJdbcImport.load(oracle, config("schema:SHOP")));
+
+            assertThat(TaggedValues.value(read[0], RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_USER);
+            assertThat(TaggedValues.value(read[0], RelationalNames.REQUESTED_SCOPE_TAG))
+                    .contains(RelationalNames.SCOPE_DATABASE);
+            assertThat(Schemas.tables(Catalogs.schemas(read[0]).get(0))).extracting(Table::getName)
+                    .containsExactly("ITEM");
+            assertThat(log).contains("WARNING no metadata provider for Oracle: add"
+                    + " org.eclipse.daanse.sql.dialect.db.oracle; reading the JDBC metadata alone, in scope USER",
+                    "INFO snapshot read in scope USER, asked for DATABASE");
+        }
+    }
+
+    /**
+     * A database no module knows, here Apache Derby, is read through the JDBC metadata as the
+     * connected user sees them, in either scope. A strict read in {@code DATABASE} fails, as there is
+     * no metadata provider for it; one in {@code USER} does not. H2 stands in for Derby.
+     */
+    @Test
+    void aDatabaseNoModuleKnowsIsReadAsItsUserSeesIt() throws Throwable {
+        String url = "jdbc:h2:mem:derby;DB_CLOSE_DELAY=-1";
+        try (Connection h2 = Connections.connect(url, "sa", "", null, getClass().getClassLoader());
+                Statement s = h2.createStatement()) {
+            s.execute("CREATE SCHEMA SHOP");
+            s.execute("CREATE TABLE SHOP.ITEM (ID BIGINT PRIMARY KEY)");
+            Connection derby = reporting(h2, "Apache Derby", "jdbc:derby:memory:shop");
+            Catalog[] read = new Catalog[1];
+
+            List<String> log = logOf(() -> read[0] = CwmJdbcImport.load(derby, config("schema:SHOP")));
+            Catalog mine = CwmJdbcImport.load(derby,
+                    config("schema:SHOP").withScope(MetadataScope.USER).withStrictScope(true));
+
+            assertThat(CwmJdbcImport.providerModule(derby.getMetaData())).isEmpty();
+            assertThat(TaggedValues.value(read[0], RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_USER);
+            assertThat(TaggedValues.value(read[0], RelationalNames.REQUESTED_SCOPE_TAG))
+                    .contains(RelationalNames.SCOPE_DATABASE);
+            assertThat(Schemas.tables(Catalogs.schemas(read[0]).get(0))).extracting(Table::getName)
+                    .containsExactly("ITEM");
+            assertThat(log).contains(
+                    "WARNING no metadata provider for Apache Derby; reading the JDBC metadata alone, in scope USER",
+                    "INFO snapshot read in scope USER, asked for DATABASE");
+            assertThat(TaggedValues.value(mine, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_USER);
+            assertThat(TaggedValues.find(mine, RelationalNames.REQUESTED_SCOPE_TAG)).isEmpty();
+            assertThatThrownBy(() -> CwmJdbcImport.load(derby, config("schema:SHOP").withStrictScope(true)))
+                    .isInstanceOf(MetadataScopeException.class)
+                    .hasMessage("The connection to Apache Derby may not read the metadata in scope DATABASE, only in"
+                            + " scope USER; scope DATABASE needs a metadata provider, and there is none for Apache"
+                            + " Derby");
+        }
+    }
+
+    /** {@code real}, its metadata reporting {@code product} at {@code url}. */
+    private static Connection reporting(Connection real, String product, String url) throws SQLException {
+        ClassLoader loader = CwmJdbcImportTest.class.getClassLoader();
+        DatabaseMetaData realMetaData = real.getMetaData();
+        DatabaseMetaData metaData = (DatabaseMetaData) Proxy.newProxyInstance(loader,
+                new Class<?>[] { DatabaseMetaData.class }, (proxy, method, args) -> switch (method.getName()) {
+                case "getDatabaseProductName" -> product;
+                case "getURL" -> url;
+                default -> forward(method, realMetaData, args);
+                });
+        return (Connection) Proxy.newProxyInstance(loader, new Class<?>[] { Connection.class },
+                (proxy, method, args) -> method.getName().equals("getMetaData") ? metaData
+                        : forward(method, real, args));
+    }
+
+    private static Object forward(Method method, Object target, Object[] args) throws Throwable {
+        try {
+            return method.invoke(target, args);
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        }
+    }
+
+    /** The lines {@code CwmJdbcImport} logs while {@code run} runs, each as level and message. */
+    private static List<String> logOf(Executable run) throws Throwable {
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger(CwmJdbcImport.class.getName());
+        List<String> lines = new ArrayList<>();
+        Formatter formatter = new SimpleFormatter();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                lines.add(record.getLevel() + " " + formatter.formatMessage(record));
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        logger.addHandler(handler);
+        try {
+            run.execute();
+        } finally {
+            logger.removeHandler(handler);
+        }
+        return lines;
     }
 
     /** A connection whose metadata report {@code product} at {@code url}, and nothing else. */

@@ -37,9 +37,9 @@ there instead. The connection stays open.
 
 Beside `jdbc.standalone` the POM names, for each of the five databases, its JDBC driver and its
 module of the Daanse SQL library, `org.eclipse.daanse.sql.dialect.db.<x>`, which holds the metadata
-provider. Without the module the import reads the JDBC metadata alone and warns, naming the module
-to add; see [Databases](../../resource/relational/jdbc.standalone/README.md#databases) of
-`jdbc.standalone`.
+provider. Without the module the import reads the JDBC metadata alone, in scope `USER`, and warns,
+naming the module to add; see
+[Databases](../../resource/relational/jdbc.standalone/README.md#databases) of `jdbc.standalone`.
 
 ## Two scopes
 
