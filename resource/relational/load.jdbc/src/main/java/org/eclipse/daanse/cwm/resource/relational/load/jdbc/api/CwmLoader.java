@@ -51,7 +51,8 @@ import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
  * snapshot is taken, by the metadata provider of the scope
  * ({@code MetadataProviders.forConnection(connection, scope)}) and
  * {@code DatabaseService.createMetaInfo(connection, provider, strict)}. A snapshot
- * that names no scope is tagged {@code USER}.
+ * read through the JDBC metadata alone ({@code createMetaInfo(connection)}) says
+ * {@code USER}; one that names no scope is tagged so too.
  * </p>
  */
 public interface CwmLoader {

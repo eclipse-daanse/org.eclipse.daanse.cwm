@@ -174,7 +174,7 @@ public final class CwmJdbcImport {
         };
         MetaInfo info = provider.isPresent()
                 ? service.createMetaInfo(connection, provider.get(), settings.strictScope(), schemas)
-                : inUserScope(service.createMetaInfo(connection, schemas), settings.scope());
+                : askedFor(service.createMetaInfo(connection, schemas), settings.scope());
         if (logged) {
             StructureInfo structure = info.structureInfo();
             LOGGER.log(Level.INFO, "snapshot read in scope {0}, asked for {1}", structure.scope(),
@@ -224,17 +224,20 @@ public final class CwmJdbcImport {
     }
 
     /**
-     * {@code info} read in scope {@code USER}, asked for {@code requested}: the JDBC metadata show what
-     * the connected user sees, whatever scope their snapshot names.
+     * {@code info}, asked for {@code requested}: a snapshot read through the JDBC metadata alone knows
+     * the scope it was read in, {@code USER}, not the one the configuration asked for.
      */
-    private static MetaInfo inUserScope(MetaInfo info, MetadataScope requested) {
+    private static MetaInfo askedFor(MetaInfo info, MetadataScope requested) {
         StructureInfo s = info.structureInfo();
+        if (s.requestedScope() == requested) {
+            return info;
+        }
         StructureInfo structure = new StructureInfoRecord(s.catalogs(), s.schemas(), s.tables(), s.columns(),
                 s.importedKeys(), s.primaryKeys(), s.triggers(), s.sequences(), s.checkConstraints(),
                 s.uniqueConstraints(), s.userDefinedTypes(), s.viewDefinitions(), s.procedures(), s.functions(),
                 s.materializedViews(), s.partitions(), s.tablePrivileges(), s.columnPrivileges(),
-                s.objectPrivileges(), s.roleMemberships(), s.principals(), s.synonyms(), requested,
-                MetadataScope.USER, s.systemSchemas());
+                s.objectPrivileges(), s.roleMemberships(), s.principals(), s.synonyms(), requested, s.scope(),
+                s.systemSchemas());
         return new MetaInfoRecord(info.databaseInfo(), structure, info.identifierInfo(), info.typeInfos(),
                 info.indexInfos());
     }
