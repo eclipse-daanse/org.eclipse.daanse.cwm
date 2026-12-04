@@ -49,7 +49,7 @@
       <artifactId>org.eclipse.daanse.sql.jdbc.impl</artifactId>
       <version>${jdbc-db.version}</version>
     </dependency>
-    <!-- the snapshot of a database read through the JDBC metadata alone, recorded in scope USER -->
+    <!-- the snapshot of a database read through the JDBC metadata alone, with the scope asked for -->
     <dependency>
       <groupId>org.eclipse.daanse</groupId>
       <artifactId>org.eclipse.daanse.sql.jdbc.record</artifactId>

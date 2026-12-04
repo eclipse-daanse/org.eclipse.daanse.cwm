@@ -26,6 +26,8 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.Nullabl
 import org.eclipse.daanse.cwm.resource.relational.ddl.internal.DdlGeneratorFactoryImpl;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Selection;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Selections;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.TaggedValues;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalNames;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalRules;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.JdbcToCwmConfig;
 import org.eclipse.daanse.cwm.resource.relational.load.jdbc.internal.CwmLoaderImpl;
@@ -76,6 +78,24 @@ class JdbcToCwmLoaderRoundTripH2Test {
     void tearDown() throws Exception {
         if (connection != null && !connection.isClosed())
             connection.close();
+    }
+
+    /**
+     * A snapshot read through the JDBC metadata alone is one of what the connected user sees, and its
+     * catalog says so; one read with the provider of the database holds the whole of it.
+     */
+    @Test
+    void aSnapshotThroughJdbcAloneGivesACatalogOfWhatTheUserSees() throws Exception {
+        JdbcToCwmConfig config = JdbcToCwmConfig.defaults().withCatalogName("RT");
+
+        Catalog alone = new CwmLoaderImpl().load(DB_SERVICE.createMetaInfo(connection), config);
+        Catalog whole = new CwmLoaderImpl().load(DB_SERVICE.createMetaInfo(connection, new H2MetadataProvider()),
+                config);
+
+        assertThat(TaggedValues.value(alone, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_USER);
+        assertThat(TaggedValues.find(alone, RelationalNames.REQUESTED_SCOPE_TAG)).isEmpty();
+        assertThat(TaggedValues.value(whole, RelationalNames.SCOPE_TAG)).contains(RelationalNames.SCOPE_DATABASE);
+        assertThat(TaggedValues.find(whole, RelationalNames.REQUESTED_SCOPE_TAG)).isEmpty();
     }
 
     @Test
