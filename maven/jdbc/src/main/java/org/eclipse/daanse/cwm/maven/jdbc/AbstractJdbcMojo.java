@@ -183,6 +183,46 @@ abstract class AbstractJdbcMojo extends AbstractMojo {
         return new URLClassLoader(urls.toArray(URL[]::new), getClass().getClassLoader());
     }
 
+    /**
+     * The URL for messages and the log: without the user in front of the host and without its
+     * parameters, as either may carry credentials.
+     *
+     * @return the URL, shortened so
+     */
+    protected String shownUrl() {
+        return shown(url);
+    }
+
+    static String shown(String url) {
+        String text = url.trim();
+        int authority = text.indexOf("//");
+        if (authority >= 0 && text.lastIndexOf('@', authority) < 0) {
+            int host = authority + 2;
+            int at = text.lastIndexOf('@', end(text, host, "/?;") - 1);
+            if (at >= host) {
+                text = text.substring(0, host) + text.substring(at + 1);
+            }
+        } else {
+            // jdbc:oracle:thin:user/password@host
+            int at = text.lastIndexOf('@', end(text, 0, "?;") - 1);
+            int user = at < 0 ? -1 : text.lastIndexOf(':', at) + 1;
+            if (user > 0) {
+                text = text.substring(0, user) + text.substring(at);
+            }
+        }
+        return text.substring(0, end(text, 0, "?;"));
+    }
+
+    /** The index of the first of {@code stops} from {@code from} on; the length without one. */
+    private static int end(String text, int from, String stops) {
+        for (int i = from; i < text.length(); i++) {
+            if (stops.indexOf(text.charAt(i)) >= 0) {
+                return i;
+            }
+        }
+        return text.length();
+    }
+
     /** The non-blank values, trimmed; none for {@code null}. */
     protected static List<String> trimmed(List<String> values) {
         return values == null ? List.of()

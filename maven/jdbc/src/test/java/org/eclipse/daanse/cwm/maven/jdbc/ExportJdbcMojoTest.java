@@ -88,8 +88,8 @@ class ExportJdbcMojoTest {
                         + " a column (uniqueKey: shop.SHOP.CUSTOMER.PK_CUSTOMER))",
                 "cwm-jdbc:   left out Schema shop.OTHER (not included)",
                 "cwm-jdbc:   retained SQLSimpleType shop.INTEGER (needed by shop.SHOP.ORDERS.ID.type)")
-                .anyMatch(l -> l.startsWith("cwm-jdbc: wrote catalog shop of ") && l.endsWith(" into " + url
-                        + " in the dialect h2: 3 statements ran"));
+                .anyMatch(l -> l.startsWith("cwm-jdbc: wrote catalog shop of ") && l.endsWith(" into "
+                        + AbstractJdbcMojo.shown(url) + " in the dialect h2: 3 statements ran"));
     }
 
     @Test
@@ -121,7 +121,7 @@ class ExportJdbcMojoTest {
         ExportJdbcMojo mojo = mojo(url, shop);
 
         assertThatThrownBy(mojo::execute).isInstanceOf(MojoFailureException.class)
-                .hasMessageMatching("(?s)cwm-jdbc: writing .*shop\\.xmi into " + url.replace(".", "\\.")
+                .hasMessageMatching("(?s)cwm-jdbc: writing .*shop\\.xmi into " + AbstractJdbcMojo.shown(url)
                         + ": statement \\d+ of the CREATE script, for CheckConstraint shop\\.SHOP\\.ORDERS"
                         + "\\.CK_ORDERS_QTY, failed: ALTER TABLE .*>>>.*not rolled back, the \\d+ statements before"
                         + " it remain\\)");

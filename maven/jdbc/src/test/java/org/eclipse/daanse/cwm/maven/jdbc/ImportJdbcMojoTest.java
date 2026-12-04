@@ -26,6 +26,8 @@ import java.util.function.BiFunction;
 
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
+import org.apache.maven.plugin.logging.SystemStreamLog;
+import org.apache.maven.project.MavenProject;
 import org.apache.maven.settings.Server;
 import org.apache.maven.settings.Settings;
 import org.eclipse.aether.RepositorySystem;
@@ -187,6 +189,72 @@ class ImportJdbcMojoTest {
         mojo.execute();
         assertThat(out).isEmptyDirectory();
 
+    }
+
+    @Test
+    void theUrlIsShownWithoutUserAndParameters(@TempDir Path out) throws Exception {
+        assertThat(AbstractJdbcMojo.shown("jdbc:postgresql://localhost:5432/shop")).isEqualTo(
+                "jdbc:postgresql://localhost:5432/shop");
+        assertThat(AbstractJdbcMojo.shown("jdbc:postgresql://db/shop?user=bob&password=secret")).isEqualTo(
+                "jdbc:postgresql://db/shop");
+        assertThat(AbstractJdbcMojo.shown("jdbc:mysql://bob:secret@db:3306/shop?useSSL=true")).isEqualTo(
+                "jdbc:mysql://db:3306/shop");
+        assertThat(AbstractJdbcMojo.shown("jdbc:sqlserver://db:1433;databaseName=shop;user=bob;password=secret"))
+                .isEqualTo("jdbc:sqlserver://db:1433");
+        assertThat(AbstractJdbcMojo.shown("jdbc:oracle:thin:bob/secret@//db:1521/shop")).isEqualTo(
+                "jdbc:oracle:thin:@//db:1521/shop");
+        assertThat(AbstractJdbcMojo.shown("jdbc:oracle:thin:bob/secret@db:1521:shop")).isEqualTo(
+                "jdbc:oracle:thin:@db:1521:shop");
+        assertThat(AbstractJdbcMojo.shown("jdbc:oracle:thin:@//db:1521/shop")).isEqualTo(
+                "jdbc:oracle:thin:@//db:1521/shop");
+        assertThat(AbstractJdbcMojo.shown("jdbc:h2:mem:shop;USER=bob@home;PASSWORD=secret")).isEqualTo(
+                "jdbc:h2:mem:shop");
+
+        List<String> info = new ArrayList<>();
+        ImportJdbcMojo mojo = mojo(out);
+        set(mojo, "url", URL + ";USER=sa;PASSWORD=");
+        set(mojo, "selection", List.of("schema:OTHER"));
+        mojo.setLog(new SystemStreamLog() {
+            @Override
+            public void info(CharSequence content) {
+                info.add(content.toString());
+            }
+        });
+
+        mojo.execute();
+
+        assertThat(info).anySatisfy(line -> assertThat(line).contains(" of jdbc:h2:mem:import (scope "))
+                .noneSatisfy(line -> assertThat(line).contains("PASSWORD"));
+
+        set(mojo, "selection", List.of("schema:absent"));
+        assertThatThrownBy(mojo::execute).isInstanceOf(MojoFailureException.class)
+                .hasMessageContaining("reading jdbc:h2:mem:import:").hasMessageNotContaining("PASSWORD");
+    }
+
+    @Test
+    void withoutAProjectDirectoryNothingIsAttached(@TempDir Path out) throws Exception {
+        MavenProject standalone = new MavenProject();
+        ImportJdbcMojo mojo = mojo(out);
+        set(mojo, "user", "sa");
+        set(mojo, "password", "");
+        set(mojo, "selection", List.of("schema:OTHER"));
+        set(mojo, "fileName", "other.xmi");
+        set(mojo, "attachResource", true);
+        set(mojo, "project", standalone);
+
+        mojo.execute();
+
+        assertThat(out.resolve("other.xmi")).exists();
+        assertThat(standalone.getResources()).isEmpty();
+
+        MavenProject inADirectory = new MavenProject();
+        inADirectory.setFile(out.resolve("pom.xml").toFile());
+        set(mojo, "project", inADirectory);
+
+        mojo.execute();
+
+        assertThat(inADirectory.getResources()).extracting(r -> r.getDirectory())
+                .containsExactly(out.toFile().getAbsolutePath());
     }
 
     @Test

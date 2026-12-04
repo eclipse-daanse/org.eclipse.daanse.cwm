@@ -162,15 +162,15 @@ public class ExportJdbcMojo extends AbstractJdbcMojo {
             done = CwmJdbcExport.write(url, login.user(), login.password(), driverClass, driverLoader, catalog, rules,
                     settings);
         } catch (StatementFailedException e) {
-            throw new MojoFailureException("cwm-jdbc: writing " + modelFile + " into " + url + ": " + e.getMessage(),
-                    e);
+            throw new MojoFailureException("cwm-jdbc: writing " + modelFile + " into " + shownUrl() + ": "
+                    + e.getMessage(), e);
         } catch (IllegalArgumentException | IllegalStateException e) {
             // an include rule that matches nothing (UnmatchedRulesException), no dialect for the
             // database, tables that refer to each other where the dialect declares foreign keys inline,
             // strict and what the dialect cannot write (UnwritableException)
             throw new MojoFailureException("cwm-jdbc: writing " + modelFile + ": " + e.getMessage(), e);
         } catch (SQLException e) {
-            throw new MojoExecutionException("cwm-jdbc: cannot write into " + url + ": " + e.getMessage(), e);
+            throw new MojoExecutionException("cwm-jdbc: cannot write into " + shownUrl() + ": " + e.getMessage(), e);
         } catch (IOException e) {
             throw new MojoExecutionException("cwm-jdbc: " + e.getMessage(), e);
         }
@@ -189,8 +189,8 @@ public class ExportJdbcMojo extends AbstractJdbcMojo {
         for (DdlStatement skipped : done.skipped()) {
             getLog().debug("cwm-jdbc: skipped, as the database does not hold it: " + skipped.sql());
         }
-        getLog().info("cwm-jdbc: wrote catalog " + selected.model().getName() + " of " + modelFile + " into " + url
-                + " in the dialect " + done.dialect() + ": " + done.executed().size() + " statements ran"
+        getLog().info("cwm-jdbc: wrote catalog " + selected.model().getName() + " of " + modelFile + " into "
+                + shownUrl() + " in the dialect " + done.dialect() + ": " + done.executed().size() + " statements ran"
                 + (dropFirst ? ", " + done.skipped().size() + " of the drop script skipped" : ""));
     }
 

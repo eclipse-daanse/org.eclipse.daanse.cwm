@@ -92,7 +92,10 @@ public class ImportJdbcMojo extends AbstractJdbcMojo {
     @Parameter(property = "cwm-jdbc.fileName")
     private String fileName;
 
-    /** Add {@link #outputDirectory} as a resource directory, so the XMI lands in the jar. */
+    /**
+     * Add {@link #outputDirectory} as a resource directory, so the XMI lands in the jar; without a
+     * project nothing is attached.
+     */
     @Parameter(property = "cwm-jdbc.attachResource", defaultValue = "true")
     private boolean attachResource;
 
@@ -105,11 +108,11 @@ public class ImportJdbcMojo extends AbstractJdbcMojo {
         try (URLClassLoader driverLoader = driverLoader()) {
             catalog = CwmJdbcImport.load(url, login.user(), login.password(), driverClass, driverLoader, config);
         } catch (UnmatchedRulesException e) {
-            throw new MojoFailureException("cwm-jdbc: reading " + url + ": " + e.getMessage(), e);
+            throw new MojoFailureException("cwm-jdbc: reading " + shownUrl() + ": " + e.getMessage(), e);
         } catch (MetadataScopeException e) {
-            throw new MojoFailureException("cwm-jdbc: reading " + url + ": " + e.getMessage(), e);
+            throw new MojoFailureException("cwm-jdbc: reading " + shownUrl() + ": " + e.getMessage(), e);
         } catch (SQLException e) {
-            throw new MojoExecutionException("cwm-jdbc: cannot read " + url + ": " + e.getMessage(), e);
+            throw new MojoExecutionException("cwm-jdbc: cannot read " + shownUrl() + ": " + e.getMessage(), e);
         } catch (IOException e) {
             throw new MojoExecutionException("cwm-jdbc: " + e.getMessage(), e);
         }
@@ -123,9 +126,10 @@ public class ImportJdbcMojo extends AbstractJdbcMojo {
         String read = TaggedValues.value(catalog, RelationalNames.SCOPE_TAG).orElse("?");
         String asked = TaggedValues.value(catalog, RelationalNames.REQUESTED_SCOPE_TAG)
                 .map(requested -> ", asked for " + requested).orElse("");
-        getLog().info("cwm-jdbc: wrote catalog " + catalog.getName() + " of " + url + " (scope " + read + asked
-                + ") to " + file);
-        if (attachResource && project != null) {
+        getLog().info("cwm-jdbc: wrote catalog " + catalog.getName() + " of " + shownUrl() + " (scope " + read
+                + asked + ") to " + file);
+        // on the command line without a POM there is a project, but no directory to attach to
+        if (attachResource && project != null && project.getBasedir() != null) {
             Resource resource = new Resource();
             resource.setDirectory(outputDirectory.getAbsolutePath());
             project.addResource(resource);
