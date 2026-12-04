@@ -162,7 +162,7 @@ are those of both goals; the settings of the export alone are in
 | --- | --- | --- | --- | --- |
 | `outputDirectory` | `cwm-jdbc.outputDirectory` | directory | `${project.build.directory}/generated-cwm` | Where the XMI is written; missing directories are created. |
 | `fileName` | `cwm-jdbc.fileName` | string | `<catalog name>.xmi` | File name of the XMI. An existing file is overwritten. |
-| `attachResource` | `cwm-jdbc.attachResource` | boolean | `true` | Add `outputDirectory` as a resource directory, so the XMI lands in the jar. |
+| `attachResource` | `cwm-jdbc.attachResource` | boolean | `true` | Add `outputDirectory` as a resource directory, so the XMI lands in the jar; without a project nothing is attached. |
 
 ### Build control
 
@@ -418,6 +418,10 @@ On success the import logs the catalog name, the URL, the scope it was read in (
 for, where it fell back) and the written file; the export the catalog,
 the URL, the dialect, what the selection left out and retained, and how many statements ran and
 were skipped.
+
+The log and the messages of a failure show the URL without the user in front of the host and
+without its parameters, as either may carry credentials: `jdbc:mysql://bob:secret@db/shop?useSSL=true`
+reads `jdbc:mysql://db/shop`.
 
 ### Logging
 
