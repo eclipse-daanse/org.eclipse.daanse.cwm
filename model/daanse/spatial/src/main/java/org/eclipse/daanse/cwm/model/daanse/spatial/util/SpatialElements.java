@@ -9,7 +9,10 @@
  **********************************************************************/
 package org.eclipse.daanse.cwm.model.daanse.spatial.util;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,6 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Namespace;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.InverseReferences;
@@ -47,6 +51,7 @@ import org.eclipse.daanse.cwm.model.daanse.spatial.SpatialRelation;
 import org.eclipse.daanse.cwm.model.daanse.spatial.SpatialWeight;
 import org.eclipse.daanse.cwm.model.daanse.spatial.UnmatchedPolicy;
 import org.eclipse.daanse.cwm.model.daanse.spatial.WholeHolding;
+import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 
@@ -411,7 +416,7 @@ public final class SpatialElements {
 
     /** The table or view {@code result} holds what a resolver wrote for {@code relation}. */
     public static SpatialRelation result(SpatialRelation relation,
-            org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class result) {
+            Class result) {
         relation.setResult(Objects.requireNonNull(result, "result"));
         return relation;
     }
@@ -455,7 +460,7 @@ public final class SpatialElements {
     }
 
     /** The table or view {@code result} holds what a resolver wrote for {@code grid}. */
-    public static GridLevel result(GridLevel grid, org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class result) {
+    public static GridLevel result(GridLevel grid, Class result) {
         grid.setResult(Objects.requireNonNull(result, "result"));
         return grid;
     }
@@ -465,8 +470,8 @@ public final class SpatialElements {
      * its result holds a cell key for each. A parent that does not resolve, or one met a second time, ends the chain.
      */
     public static List<GridLevel> chain(GridLevel grid) {
-        java.util.Deque<GridLevel> levels = new java.util.ArrayDeque<>();
-        java.util.Set<GridLevel> seen = new java.util.HashSet<>();
+        Deque<GridLevel> levels = new ArrayDeque<>();
+        Set<GridLevel> seen = new HashSet<>();
         for (GridLevel level = grid; level != null && !level.eIsProxy() && seen.add(level); level = level.getParent()) {
             levels.addFirst(level);
         }
@@ -475,7 +480,7 @@ public final class SpatialElements {
 
     /** The table or view {@code result} holds what a resolver wrote for {@code band}. */
     public static DistanceBand result(DistanceBand band,
-            org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class result) {
+            Class result) {
         band.setResult(Objects.requireNonNull(result, "result"));
         return band;
     }
@@ -524,10 +529,10 @@ public final class SpatialElements {
 
     private static final String KEYSINDEXES = "http://www.omg.org/spec/CWM/1.1/foundation/keysindexes";
 
-    private static boolean isA(org.eclipse.emf.ecore.EClass c, String name, String nsUri) {
-        List<org.eclipse.emf.ecore.EClass> types = new java.util.ArrayList<>(List.of(c));
+    private static boolean isA(EClass c, String name, String nsUri) {
+        List<EClass> types = new ArrayList<>(List.of(c));
         types.addAll(c.getEAllSuperTypes());
-        for (org.eclipse.emf.ecore.EClass t : types) {
+        for (EClass t : types) {
             if (name.equals(t.getName()) && t.getEPackage() != null && nsUri.equals(t.getEPackage().getNsURI())) {
                 return true;
             }

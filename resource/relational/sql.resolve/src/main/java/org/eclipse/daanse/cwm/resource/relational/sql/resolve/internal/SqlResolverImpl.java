@@ -15,6 +15,7 @@ package org.eclipse.daanse.cwm.resource.relational.sql.resolve.internal;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -272,7 +273,7 @@ public final class SqlResolverImpl implements SqlResolver {
      * the per-clause list in encounter order, identity-deduped, mapped back to CWM
      * Columns.
      */
-    private List<Column> recordAll(java.util.Collection<JdbcColumn> jcs, ColumnUsage usage,
+    private List<Column> recordAll(Collection<JdbcColumn> jcs, ColumnUsage usage,
             Map<Column, EnumSet<ColumnUsage>> out) {
         if (jcs == null)
             return List.of();

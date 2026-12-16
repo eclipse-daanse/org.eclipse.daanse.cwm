@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.DataType;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Feature;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
@@ -177,7 +178,7 @@ public final class XmlaTypesValidator {
 
     /** Whether {@code element} fits the server's list {@code list}. */
     static boolean fits(ModelElement element, String list) {
-        boolean cls = element instanceof org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
+        boolean cls = element instanceof Class;
         if (ServerTypes.ATTRIBUTE_URI.equals(list)) {
             return element instanceof Attribute || element instanceof DataType || cls && !isColumnSet(element);
         }

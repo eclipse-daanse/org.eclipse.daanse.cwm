@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Multiplicity;
@@ -843,7 +844,7 @@ public final class SpatialModelValidator {
      * The declared result of a grid level or a distance band: the source key, then the cell key or the class, of the
      * kinds {@code second} allows.
      */
-    private static void result(ModelElement rule, org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class result,
+    private static void result(ModelElement rule, Class result,
             Attribute sourceKey, String what, Set<TypeKind> second, List<Finding> findings) {
         if (result == null) {
             return;
@@ -865,7 +866,7 @@ public final class SpatialModelValidator {
     }
 
     /** The attributes of a result, in order. */
-    private static List<Attribute> columns(org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class result) {
+    private static List<Attribute> columns(Class result) {
         List<Attribute> columns = new ArrayList<>();
         for (Object f : result.getFeature()) {
             if (f instanceof Attribute a) {

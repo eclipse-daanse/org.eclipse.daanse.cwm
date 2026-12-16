@@ -11,6 +11,7 @@ package org.eclipse.daanse.cwm.model.daanse.units.examples;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -138,7 +139,7 @@ public final class Elements {
         if (name == null) {
             EStructuralFeature feature = o.eContainingFeature();
             if (feature == null) {
-                name = o.eClass().getName().toLowerCase(java.util.Locale.ROOT);
+                name = o.eClass().getName().toLowerCase(Locale.ROOT);
             } else {
                 name = feature.getName();
                 if (o.eContainer().eGet(feature) instanceof List<?> list && list.size() > 1) {

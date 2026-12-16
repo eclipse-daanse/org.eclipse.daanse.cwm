@@ -19,6 +19,7 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Multiplicity;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.MultiplicityRange;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.StructuralFeature;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.Generalization;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.ForeignKey;
@@ -141,7 +142,7 @@ public final class OrmBindings {
      * The object package of a mapping set: the common container of the mapped classes (for classes
      * in different packages their nearest common ancestor), otherwise {@code null}.
      */
-    public static org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package objectPackage(EntityMappings em) {
+    public static Package objectPackage(EntityMappings em) {
         List<EObject> common = null;
         for (ManagedType mt : managedTypes(em)) {
             if (mt.getCwmClass() == null) {
@@ -156,7 +157,7 @@ public final class OrmBindings {
         }
         if (common != null) {
             for (EObject o : common) {
-                if (o instanceof org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package p) {
+                if (o instanceof Package p) {
                     return p;
                 }
             }

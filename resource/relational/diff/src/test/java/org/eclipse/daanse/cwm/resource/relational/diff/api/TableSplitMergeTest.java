@@ -14,7 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.sql.Types;
 import java.util.List;
 
-import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType;
@@ -176,7 +175,7 @@ class TableSplitMergeTest {
         type.setTypeNumber(Types.INTEGER);
         Column c = R.createColumn();
         c.setName(name);
-        c.setType((Classifier) type);
+        c.setType(type);
         c.setIsNullable(NullableType.COLUMN_NULLABLE);
         t.getFeature().add(c);
     }

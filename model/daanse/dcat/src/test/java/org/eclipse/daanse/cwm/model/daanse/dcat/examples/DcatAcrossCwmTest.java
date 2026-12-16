@@ -47,7 +47,6 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Columns;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.SQLSimpleTypes;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Schemas;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Tables;
-import org.eclipse.daanse.cwm.model.daanse.dcat.AgentRole;
 import org.eclipse.daanse.cwm.model.daanse.dcat.Catalog;
 import org.eclipse.daanse.cwm.model.daanse.dcat.DataService;
 import org.eclipse.daanse.cwm.model.daanse.dcat.Dataset;

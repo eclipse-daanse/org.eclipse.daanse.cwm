@@ -11,6 +11,7 @@ package org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -71,7 +72,7 @@ class RetentionTest {
         Stage restrict = Stages.restrict(schedule, "restrict", "P1Y");
         Stage delete = Stages.delete(schedule, "delete", "P2Y");
 
-        Retention.Plan plan = Retention.plan(shop.reading, Starts.at(T0), T0.plus(java.time.Duration.ofDays(400)),
+        Retention.Plan plan = Retention.plan(shop.reading, Starts.at(T0), T0.plus(Duration.ofDays(400)),
                 Suspension.NONE);
         assertThat(plan.stages()).extracting(d -> d.step().stage()).containsExactly(cold, restrict, delete);
         assertThat(plan.stages()).extracting(Due::state).containsExactly(State.PAST, State.DUE, State.PENDING);

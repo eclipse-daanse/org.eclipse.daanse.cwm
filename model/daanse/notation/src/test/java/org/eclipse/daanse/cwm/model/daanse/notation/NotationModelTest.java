@@ -174,7 +174,7 @@ class NotationModelTest {
     @Test
     void theUnitOfATemporalNumberIsAUnitOfTimeOcl() {
         Notation r = notation();
-        SystemOfUnits si = SI.create((Model) r.getNamespace().getNamespace());
+        SystemOfUnits si = SI.create(r.getNamespace().getNamespace());
         TemporalNumber n = Notations.temporalNumber(r, Notations.UNIX_EPOCH, SI.unit(si, SI.SECOND));
         assertThat(severity((v, d) -> v.validateTemporalNumber_UnitOfTime(n, d, new HashMap<>()))).as("seconds")
                 .isEqualTo(Diagnostic.OK);

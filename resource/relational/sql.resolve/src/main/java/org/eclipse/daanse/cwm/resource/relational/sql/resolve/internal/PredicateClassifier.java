@@ -48,6 +48,7 @@ import net.sf.jsqlparser.expression.operators.relational.LikeExpression;
 import net.sf.jsqlparser.expression.operators.relational.MinorThan;
 import net.sf.jsqlparser.expression.operators.relational.MinorThanEquals;
 import net.sf.jsqlparser.expression.operators.relational.NotEqualsTo;
+import net.sf.jsqlparser.schema.Table;
 import net.sf.jsqlparser.statement.Statement;
 import net.sf.jsqlparser.statement.select.Join;
 import net.sf.jsqlparser.statement.select.ParenthesedSelect;
@@ -141,7 +142,7 @@ final class PredicateClassifier {
 
     /** Record table aliases; recurse into sub-selects used as FROM items. */
     private void collectFromItem(Object item, Map<String, String> aliases) {
-        if (item instanceof net.sf.jsqlparser.schema.Table t) {
+        if (item instanceof Table t) {
             String table = lower(t.getName());
             String alias = t.getAlias() != null ? lower(t.getAlias().getName()) : null;
             if (alias != null && table != null) {

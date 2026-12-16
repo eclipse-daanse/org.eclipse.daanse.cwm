@@ -385,7 +385,7 @@ public final class JsonEcoreBuilder {
         doc(patternProperty, "A property whose name is not fixed but must satisfy a regular expression - an entry "
                 + "under patternProperties. Where several patterns match the same name, the value must "
                 + "satisfy all the corresponding subschemas.");
-        patternProperty.getESuperTypes().add((EClass) property);
+        patternProperty.getESuperTypes().add(property);
         f = attr(patternProperty, "namePattern", cwm(CORE, "String"), 1, 1);
         doc(f, "The regular expression selecting the names. The inherited mandatory attribute name "
                 + "then carries only a designation for tools.");

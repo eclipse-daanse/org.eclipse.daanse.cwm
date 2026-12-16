@@ -19,6 +19,7 @@ import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.Businessi
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Procedure;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalNames;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
@@ -106,10 +107,10 @@ class PrivilegeSqlRoundTripPgTest {
         select.setTable(customers);
         reader.getOwnedElement().add(select);
         // Spalteneingeschraenkt: GRANT UPDATE ("email") ...
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.Column emailColumn =
+        Column emailColumn =
                 customers.getFeature().stream()
-                        .filter(org.eclipse.daanse.cwm.model.cwm.resource.relational.Column.class::isInstance)
-                        .map(org.eclipse.daanse.cwm.model.cwm.resource.relational.Column.class::cast)
+                        .filter(Column.class::isInstance)
+                        .map(Column.class::cast)
                         .filter(c -> "email".equals(c.getName())).findFirst().orElseThrow();
         TablePrivilege updateEmail = PF.createTablePrivilege();
         updateEmail.setAction(TablePrivilegeAction.UPDATE);

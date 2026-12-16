@@ -23,6 +23,7 @@ import org.eclipse.daanse.jdbc.datasource.testkit.api.ActiveDatabase;
 import org.eclipse.daanse.jdbc.datasource.testkit.api.DatabaseProvider;
 import org.eclipse.daanse.sql.dialect.api.Dialect;
 import org.eclipse.daanse.sql.jdbc.api.DatabaseService;
+import org.eclipse.daanse.sql.jdbc.api.MetadataProviders;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
 
 /**
@@ -219,7 +220,7 @@ public enum DialectProfile {
 
     /** Snapshot the live structure through the database's metadata provider, as the CWM import does. */
     public MetaInfo snapshot(DatabaseService service, Connection c, Dialect dialect) throws SQLException {
-        var provider = org.eclipse.daanse.sql.jdbc.api.MetadataProviders.forConnection(c);
+        var provider = MetadataProviders.forConnection(c);
         return provider.isPresent() ? service.createMetaInfo(c, provider.get()) : service.createMetaInfo(c);
     }
 

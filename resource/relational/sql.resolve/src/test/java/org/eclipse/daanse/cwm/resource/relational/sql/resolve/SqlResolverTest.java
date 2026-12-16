@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.eclipse.daanse.cwm.model.cwm.foundation.datatypes.DatatypesFactory;
@@ -29,6 +30,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.View;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Columns;
 import org.eclipse.daanse.cwm.resource.relational.sql.resolve.api.ColumnUsage;
 import org.eclipse.daanse.cwm.resource.relational.sql.resolve.api.Failure;
 import org.eclipse.daanse.cwm.resource.relational.sql.resolve.api.PredicateKind;
@@ -286,18 +288,18 @@ class SqlResolverTest {
     }
 
 
-    private static Column findByName(java.util.Collection<Column> cs, String name) {
+    private static Column findByName(Collection<Column> cs, String name) {
         for (Column c : cs)
             if (name.equals(c.getName()))
                 return c;
         return null;
     }
 
-    private static Column findByNameInTable(java.util.Collection<Column> cs, String colName, String tableName) {
+    private static Column findByNameInTable(Collection<Column> cs, String colName, String tableName) {
         for (Column c : cs) {
             if (!colName.equals(c.getName()))
                 continue;
-            var owner = org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Columns.namedOwner(c).orElse(null);
+            var owner = Columns.namedOwner(c).orElse(null);
             if (owner != null && tableName.equals(owner.getName()))
                 return c;
         }

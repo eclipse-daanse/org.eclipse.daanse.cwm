@@ -19,6 +19,7 @@ import java.util.Set;
 
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.util.Descriptions;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Feature;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
@@ -373,7 +374,7 @@ public final class DeidentificationModelValidator {
             if (e.eIsProxy()) {
                 findings.add(new Finding(Severity.WARNING, "D9", control, self + ": element " + proxy(e)
                         + " does not resolve."));
-            } else if (!(e instanceof org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class)
+            } else if (!(e instanceof Class)
                     && !(e instanceof Attribute)) {
                 findings.add(new Finding(Severity.WARNING, "D8", control, self + " governs the " + e.eClass().getName()
                         + " " + LifecycleRules.path(e) + ", neither a cube nor a measure."));

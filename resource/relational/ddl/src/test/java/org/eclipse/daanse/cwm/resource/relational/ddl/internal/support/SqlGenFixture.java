@@ -16,22 +16,32 @@ import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.Descripti
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.util.Descriptions;
 import org.eclipse.daanse.cwm.model.cwm.foundation.datatypes.DatatypesFactory;
 import org.eclipse.daanse.cwm.model.cwm.foundation.datatypes.QueryExpression;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.ParameterDirectionKind;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.BooleanExpression;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ProcedureExpression;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.CheckConstraint;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.ForeignKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Procedure;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLIndex;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLIndexColumn;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLParameter;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Trigger;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.UniqueConstraint;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.View;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ActionOrientationType;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ConditionTimingType;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.EventManipulationType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.NullableType;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ProcedureType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ReferentialRuleType;
 import org.eclipse.daanse.sql.dialect.api.Dialect;
 
@@ -153,25 +163,25 @@ public final class SqlGenFixture {
     }
 
     /** Attach a {@code BEFORE INSERT FOR EACH ROW} trigger. */
-    public org.eclipse.daanse.cwm.model.cwm.resource.relational.Trigger attachTrigger(Table table, String triggerName,
+    public Trigger attachTrigger(Table table, String triggerName,
             String procedureBody) {
         return attachTrigger(table, triggerName, procedureBody,
-                org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ConditionTimingType.BEFORE,
-                org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.EventManipulationType.INSERT);
+                ConditionTimingType.BEFORE,
+                EventManipulationType.INSERT);
     }
 
-    public org.eclipse.daanse.cwm.model.cwm.resource.relational.Trigger attachTrigger(Table table, String triggerName,
+    public Trigger attachTrigger(Table table, String triggerName,
             String procedureBody,
-            org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ConditionTimingType timing,
-            org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.EventManipulationType event) {
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.Trigger trg = RF.createTrigger();
+            ConditionTimingType timing,
+            EventManipulationType event) {
+        Trigger trg = RF.createTrigger();
         trg.setName(triggerName);
         trg.setTable(table);
         trg.setConditionTiming(timing);
         trg.setEventManipulation(event);
         trg.setActionOrientation(
-                org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ActionOrientationType.ROW);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ProcedureExpression body = CF.createProcedureExpression();
+                ActionOrientationType.ROW);
+        ProcedureExpression body = CF.createProcedureExpression();
         body.setLanguage("SQL");
         body.setBody(procedureBody);
         trg.setActionStatement(body);
@@ -183,24 +193,24 @@ public final class SqlGenFixture {
      * A function {@code name(<parameter> INTEGER) RETURNS INTEGER} of the schema with the body
      * {@code body} in {@code language}.
      */
-    public org.eclipse.daanse.cwm.model.cwm.resource.relational.Procedure attachFunction(String name,
+    public Procedure attachFunction(String name,
             String parameter, String language, String body) {
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.Procedure function = RF.createProcedure();
+        Procedure function = RF.createProcedure();
         function.setName(name);
-        function.setType(org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ProcedureType.FUNCTION);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier integer = ((Column) orders.getFeature().get(0))
+        function.setType(ProcedureType.FUNCTION);
+        Classifier integer = ((Column) orders.getFeature().get(0))
                 .getType();
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLParameter in = RF.createSQLParameter();
+        SQLParameter in = RF.createSQLParameter();
         in.setName(parameter);
-        in.setKind(org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.ParameterDirectionKind.PDK_IN);
+        in.setKind(ParameterDirectionKind.PDK_IN);
         in.setType(integer);
         function.getParameter().add(in);
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLParameter result = RF.createSQLParameter();
+        SQLParameter result = RF.createSQLParameter();
         result.setName("returnValue");
-        result.setKind(org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.ParameterDirectionKind.PDK_RETURN);
+        result.setKind(ParameterDirectionKind.PDK_RETURN);
         result.setType(integer);
         function.getParameter().add(result);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ProcedureExpression expression = CF
+        ProcedureExpression expression = CF
                 .createProcedureExpression();
         expression.setLanguage(language);
         expression.setBody(body);

@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.DataType;
@@ -117,7 +118,7 @@ class FeatureCollectionsAcrossCwmTest {
     @Test
     void aCollectionOverAClassWithAGeometryProperty() {
         Package parks = owned(model, "parks", CoreFactory.eINSTANCE.createPackage());
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class playground = owned(parks, "Playground",
+        Class playground = owned(parks, "Playground",
                 CoreFactory.eINSTANCE.createClass());
         attribute(playground, "name", string);
         Attribute classArea = attribute(playground, "area", SpatialElements.geometryType(types));
@@ -216,7 +217,7 @@ class FeatureCollectionsAcrossCwmTest {
         return column;
     }
 
-    private static Attribute attribute(org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class owner, String name,
+    private static Attribute attribute(Class owner, String name,
             Classifier type) {
         Attribute attribute = CoreFactory.eINSTANCE.createAttribute();
         attribute.setName(name);

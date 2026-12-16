@@ -20,7 +20,6 @@ import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.LiteralSource;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.PathSource;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ResourceMapping;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ServiceMapping;
-import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ValueSource;
 import org.eclipse.daanse.cwm.model.daanse.resource.sensinact.Service;
 import org.eclipse.daanse.cwm.model.daanse.resource.sensinact.util.Resources;
 import org.eclipse.daanse.cwm.model.daanse.resource.sensinact.util.Services;

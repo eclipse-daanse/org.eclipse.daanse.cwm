@@ -25,6 +25,9 @@ import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.Outcome;
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.PseudonymMethod;
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.PseudonymizationDomain;
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.Treatment;
+import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.PeriodStarts;
+import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.RetentionSchedules;
+
 import org.junit.jupiter.api.Test;
 
 /** The helpers that create policies, treatments, models, domains and controls, and the text of each. */
@@ -110,9 +113,9 @@ class DeidentificationHelpersTest {
                 PseudonymMethod.COUNTER, Consistency.GLOBAL, study);
         assertThat(PseudonymizationDomains.pseudonymizations(study)).containsExactly(pseudonymization);
         assertThat(PseudonymizationDomains.destroyedBy(study)).isEmpty();
-        var keys = org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.RetentionSchedules.create(
+        var keys = RetentionSchedules.create(
                 clinic.governance, "keys",
-                org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.PeriodStarts.valueTime(), study);
+                PeriodStarts.valueTime(), study);
         var destroy = DeidentificationStages.destroyLinkage(keys, "destroy", "P10Y", study);
         assertThat(PseudonymizationDomains.destroyedBy(study)).containsExactly(destroy);
     }

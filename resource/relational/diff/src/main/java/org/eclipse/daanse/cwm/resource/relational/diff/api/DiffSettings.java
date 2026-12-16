@@ -11,6 +11,7 @@ package org.eclipse.daanse.cwm.resource.relational.diff.api;
 
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.util.Descriptions;
@@ -94,7 +95,7 @@ public record DiffSettings(boolean useTagMarkers, boolean useDependencyLinks,
     /** These settings with {@code more} added to the tolerances. */
     public DiffSettings withTolerances(Tolerance... more) {
         Set<Tolerance> set = tolerances.isEmpty() ? EnumSet.noneOf(Tolerance.class) : EnumSet.copyOf(tolerances);
-        set.addAll(java.util.List.of(more));
+        set.addAll(List.of(more));
         return withTolerances(set);
     }
 }

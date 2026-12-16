@@ -24,7 +24,6 @@ import java.util.stream.Stream;
 
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.BusinessinformationFactory;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
-import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Stereotype;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Selected.LeftOut;
@@ -70,7 +69,7 @@ class CwmDdlScriptsTest {
         orders.setName("ORDERS");
         Column id = R.createColumn();
         id.setName("ID");
-        id.setType((Classifier) integer);
+        id.setType(integer);
         orders.getFeature().add(id);
         sales.getOwnedElement().add(orders);
         Schema stock = R.createSchema();

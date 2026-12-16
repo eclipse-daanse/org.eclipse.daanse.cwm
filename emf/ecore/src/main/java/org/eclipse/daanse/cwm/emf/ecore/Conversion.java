@@ -30,6 +30,7 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.Method;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.Operation;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.Parameter;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Constraint;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CorePackage;
@@ -260,7 +261,7 @@ final class Conversion {
                 ec.setAbstract(true);
                 s.interfaces.add((Classifier) o);
             } else {
-                s.classes.add((org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class) o);
+                s.classes.add((Class) o);
             }
             ep.getEClassifiers().add(ec);
             s.record(o, ec);

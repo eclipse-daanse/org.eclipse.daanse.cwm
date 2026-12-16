@@ -13,7 +13,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 
+import org.eclipse.daanse.cwm.model.cwm.foundation.datatypes.DatatypesFactory;
+import org.eclipse.daanse.cwm.model.cwm.foundation.datatypes.Enumeration;
+import org.eclipse.daanse.cwm.model.cwm.foundation.datatypes.EnumerationLiteral;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.DataType;
 import org.eclipse.daanse.cwm.model.daanse.resource.spatial.feature.FeatureCollection;
 import org.eclipse.daanse.cwm.model.daanse.resource.spatial.feature.FeatureFactory;
 import org.eclipse.daanse.cwm.model.daanse.resource.spatial.feature.FeatureProperty;
@@ -205,7 +210,7 @@ class FeatureModelValidatorTest {
 
     @Test
     void fc10_aTimeZoneIsValidAndReadsALocalTimestamp() {
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.DataType timestamp = CoreFactory.eINSTANCE
+        DataType timestamp = CoreFactory.eINSTANCE
                 .createDataType();
         timestamp.setName("Timestamp");
         city.types.getOwnedElement().add(timestamp);
@@ -333,13 +338,13 @@ class FeatureModelValidatorTest {
         assertThat(FeatureModelValidator.validate(city.model)).singleElement().asString().startsWith("FC3 ");
     }
 
-    private org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier enumeration() {
-        org.eclipse.daanse.cwm.model.cwm.foundation.datatypes.Enumeration e =
-                org.eclipse.daanse.cwm.model.cwm.foundation.datatypes.DatatypesFactory.eINSTANCE.createEnumeration();
+    private Classifier enumeration() {
+        Enumeration e =
+                DatatypesFactory.eINSTANCE.createEnumeration();
         e.setName("SchoolKind");
         for (String name : List.of("primary", "secondary", "vocational")) {
-            org.eclipse.daanse.cwm.model.cwm.foundation.datatypes.EnumerationLiteral literal =
-                    org.eclipse.daanse.cwm.model.cwm.foundation.datatypes.DatatypesFactory.eINSTANCE
+            EnumerationLiteral literal =
+                    DatatypesFactory.eINSTANCE
                             .createEnumerationLiteral();
             literal.setName(name);
             e.getLiteral().add(literal);

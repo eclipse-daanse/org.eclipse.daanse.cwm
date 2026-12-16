@@ -311,7 +311,7 @@ public final class REcoreBuilder {
         // RVectorType
         doc(rVectorType, "An atomic vector - logical, integer, double, complex, character or raw. R has no "
                 + "scalar: a single value is a vector of length one.");
-        rVectorType.getESuperTypes().add((EClass) rType);
+        rVectorType.getESuperTypes().add(rType);
         f = attr(rVectorType, "length", cwm(CORE, "Integer"), 0, 1);
         f.setUnsettable(true);
         doc(f, "The number of elements, where it is known at description time. Left unset when the "
@@ -340,7 +340,7 @@ public final class REcoreBuilder {
         doc(rArrayType, "An atomic vector carrying a dim attribute. Two extents make a matrix in R, more make "
                 + "an array; there is no separate matrix type. The elements are laid out column-major in "
                 + "the underlying vector.");
-        rArrayType.getESuperTypes().add((EClass) rVectorType);
+        rArrayType.getESuperTypes().add(rVectorType);
         f = attr(rArrayType, "dim", cwm(CORE, "Integer"), 1, -1);
         doc(f, "The extents in the order of the dim attribute. The order matters: it determines which "
                 + "index varies fastest.");
@@ -352,7 +352,7 @@ public final class REcoreBuilder {
         doc(rFactorType, "A factor: an integer vector whose values are positions into a character vector "
                 + "levels, carrying class=\"factor\" or class=c(\"ordered\",\"factor\"). On the R side a "
                 + "factor is not a base type of its own but exactly this combination.");
-        rFactorType.getESuperTypes().add((EClass) rVectorType);
+        rFactorType.getESuperTypes().add(rVectorType);
         f = attr(rFactorType, "isOrdered", cwm(CORE, "Boolean"), 1, 1);
         doc(f, "True for an ordered factor, whose class vector additionally carries \"ordered\" and "
                 + "whose levels are comparable.");
@@ -366,7 +366,7 @@ public final class REcoreBuilder {
         doc(rListType, "A generic vector (VECSXP). Its elements may be of any type and of differing types, "
                 + "which is what makes the list the carrier of every composite structure in R. The "
                 + "elements are the inherited, ordered features.");
-        rListType.getESuperTypes().add((EClass) rType);
+        rListType.getESuperTypes().add(rType);
         f = attr(rListType, "hasNames", cwm(CORE, "Boolean"), 1, 1);
         doc(f, "True when the list carries a names attribute. A list may be partially named; unnamed "
                 + "positions then carry an empty string.");
@@ -386,7 +386,7 @@ public final class REcoreBuilder {
                 + "yields the number of columns and names the column names, precisely because a "
                 + "data.frame is a list. This is the R counterpart of what resource/relational calls a "
                 + "Table and resource/record a RecordDef.");
-        rDataFrameType.getESuperTypes().add((EClass) rListType);
+        rDataFrameType.getESuperTypes().add(rListType);
         f = attr(rDataFrameType, "rowCount", cwm(CORE, "Integer"), 0, 1);
         f.setUnsettable(true);
         doc(f, "The number of rows, where known. All columns necessarily have the same length.");
@@ -399,7 +399,7 @@ public final class REcoreBuilder {
         // RS4Type
         doc(rS4Type, "An S4 class. Its slots are the inherited features; unlike S3 they are declared with "
                 + "their types and are checked. In the stream such a value appears with the code OBJSXP.");
-        rS4Type.getESuperTypes().add((EClass) rType);
+        rS4Type.getESuperTypes().add(rType);
         f = attr(rS4Type, "className", cwm(CORE, "String"), 1, 1);
         doc(f, "The class name given to setClass.");
         f = attr(rS4Type, "packageName", cwm(CORE, "String"), 0, 1);
@@ -413,7 +413,7 @@ public final class REcoreBuilder {
                 + "environments, promises, language objects, byte code, external pointers and weak "
                 + "references. They do occur in RDS files, but they are program text or run-time state "
                 + "rather than data; their base type stays visible through sexpType.");
-        rOpaqueType.getESuperTypes().add((EClass) rType);
+        rOpaqueType.getESuperTypes().add(rType);
 
         // RComponent
         doc(rComponent, "An element of a list, a column of a data.frame or a slot of an S4 class. The type is "
@@ -468,7 +468,7 @@ public final class REcoreBuilder {
         doc(rdsFile, "An RDS file written by saveRDS. It contains exactly one serialized object and no name "
                 + "- the reader assigns one when calling readRDS. That is the difference from RData and "
                 + "the reason RDS suits the exchange of individual datasets.");
-        rdsFile.getESuperTypes().add((EClass) rFile);
+        rdsFile.getESuperTypes().add(rFile);
         f = ref(rdsFile, "rootType", rType, 1, 1);
         oppositeRole(f, "rdsFile");
         doc(f, "The type of the one stored object. It is at the same time one of the ownedElement of "
@@ -480,7 +480,7 @@ public final class REcoreBuilder {
                 + "from an R environment; load restores them under exactly those names and silently "
                 + "overwrites objects of the same name in the target. The bindings are the inherited "
                 + "ownedElement.");
-        rDataFile.getESuperTypes().add((EClass) rFile);
+        rDataFile.getESuperTypes().add(rFile);
 
         // RBinding
         doc(rBinding, "A named binding in an RData file: a symbol together with the value bound to it. The "

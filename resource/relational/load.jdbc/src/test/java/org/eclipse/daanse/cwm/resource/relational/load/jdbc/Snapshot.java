@@ -12,6 +12,7 @@ package org.eclipse.daanse.cwm.resource.relational.load.jdbc;
 import java.lang.reflect.Proxy;
 import java.sql.JDBCType;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -45,6 +46,7 @@ import org.eclipse.daanse.sql.jdbc.record.schema.PrimaryKeyRecord;
 import org.eclipse.daanse.sql.jdbc.record.schema.ProcedureRecord;
 import org.eclipse.daanse.sql.jdbc.record.schema.TableDefinitionRecord;
 import org.eclipse.daanse.sql.jdbc.record.schema.TableMetaDataRecord;
+import org.eclipse.daanse.sql.jdbc.record.schema.TriggerRecord;
 import org.eclipse.daanse.sql.jdbc.record.schema.UniqueConstraintRecord;
 import org.eclipse.daanse.sql.jdbc.record.schema.ViewDefinitionRecord;
 import org.eclipse.daanse.sql.model.schema.ColumnDefinition;
@@ -53,6 +55,8 @@ import org.eclipse.daanse.sql.model.schema.ColumnReference;
 import org.eclipse.daanse.sql.model.schema.PrimaryKey;
 import org.eclipse.daanse.sql.model.schema.SchemaReference;
 import org.eclipse.daanse.sql.model.schema.TableReference;
+import org.eclipse.daanse.sql.model.schema.Trigger;
+import org.eclipse.daanse.sql.model.schema.TriggerReference;
 
 /**
  * A JDBC metadata snapshot built in code, as a metadata provider would report it: tables and views
@@ -72,7 +76,7 @@ final class Snapshot {
     private final List<MaterializedView> materializedViews = new ArrayList<>();
     private final List<Procedure> procedures = new ArrayList<>();
     private final List<IndexInfo> indexInfos = new ArrayList<>();
-    private final List<org.eclipse.daanse.sql.model.schema.Trigger> triggers = new ArrayList<>();
+    private final List<Trigger> triggers = new ArrayList<>();
     private MetadataScope requestedScope = MetadataScope.DATABASE;
     private MetadataScope scope = MetadataScope.DATABASE;
 
@@ -197,17 +201,17 @@ final class Snapshot {
 
     /** A row trigger on a table, with its body. */
     Snapshot trigger(String schema, String table, String name,
-            org.eclipse.daanse.sql.model.schema.Trigger.TriggerTiming timing,
-            org.eclipse.daanse.sql.model.schema.Trigger.TriggerEvent event) {
+            Trigger.TriggerTiming timing,
+            Trigger.TriggerEvent event) {
         return trigger(schema, table, name, timing, event, "BEGIN NULL; END;");
     }
 
     /** A row trigger on a table whose action the database reports as {@code action}. */
     Snapshot trigger(String schema, String table, String name,
-            org.eclipse.daanse.sql.model.schema.Trigger.TriggerTiming timing,
-            org.eclipse.daanse.sql.model.schema.Trigger.TriggerEvent event, String action) {
-        triggers.add(new org.eclipse.daanse.sql.jdbc.record.schema.TriggerRecord(
-                new org.eclipse.daanse.sql.model.schema.TriggerReference(ref(schema, table), name), timing, event,
+            Trigger.TriggerTiming timing,
+            Trigger.TriggerEvent event, String action) {
+        triggers.add(new TriggerRecord(
+                new TriggerReference(ref(schema, table), name), timing, event,
                 Optional.of(action), Optional.empty(), Optional.of("ROW")));
         return this;
     }
@@ -270,7 +274,7 @@ final class Snapshot {
     }
 
     private static List<ColumnReference> columns(String schema, String table, String... names) {
-        return java.util.Arrays.stream(names).map(n -> new ColumnReference(Optional.of(ref(schema, table)), n))
+        return Arrays.stream(names).map(n -> new ColumnReference(Optional.of(ref(schema, table)), n))
                 .toList();
     }
 }

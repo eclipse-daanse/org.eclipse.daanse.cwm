@@ -16,9 +16,12 @@ import java.util.List;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.BehavioralPackage;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CorePackage;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.InverseReferences;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.Association;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.AssociationEnd;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.RelationshipsFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.RelationshipsPackage;
@@ -26,6 +29,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalPackage;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.util.OrmBindings;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.EAnnotation;
@@ -305,21 +309,21 @@ class OrmModelTest {
         ResourceSet set = newResourceSet();
 
         // object model: com.example.Employee with firstName + association to Department
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package pkgCom = CoreFactory.eINSTANCE.createPackage();
+        Package pkgCom = CoreFactory.eINSTANCE.createPackage();
         pkgCom.setName("com");
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package pkgExample = CoreFactory.eINSTANCE.createPackage();
+        Package pkgExample = CoreFactory.eINSTANCE.createPackage();
         pkgExample.setName("example");
         pkgCom.getOwnedElement().add(pkgExample);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class employee = CoreFactory.eINSTANCE.createClass();
+        Class employee = CoreFactory.eINSTANCE.createClass();
         employee.setName("Employee");
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class department = CoreFactory.eINSTANCE.createClass();
+        Class department = CoreFactory.eINSTANCE.createClass();
         department.setName("Department");
         pkgExample.getOwnedElement().add(employee);
         pkgExample.getOwnedElement().add(department);
         Attribute firstName = CoreFactory.eINSTANCE.createAttribute();
         firstName.setName("firstName");
         employee.getFeature().add(firstName);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.Association worksIn = RelationshipsFactory.eINSTANCE
+        Association worksIn = RelationshipsFactory.eINSTANCE
                 .createAssociation();
         worksIn.setName("WorksIn");
         AssociationEnd endEmployee = RelationshipsFactory.eINSTANCE.createAssociationEnd();
@@ -338,7 +342,7 @@ class OrmModelTest {
         Schema schema = RelationalFactory.eINSTANCE.createSchema();
         schema.setName("HR");
         catalog.getOwnedElement().add(schema);
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.Table empTable = RelationalFactory.eINSTANCE.createTable();
+        Table empTable = RelationalFactory.eINSTANCE.createTable();
         empTable.setName("EMPLOYEE");
         schema.getOwnedElement().add(empTable);
         org.eclipse.daanse.cwm.model.cwm.resource.relational.Column firstNameCol = RelationalFactory.eINSTANCE

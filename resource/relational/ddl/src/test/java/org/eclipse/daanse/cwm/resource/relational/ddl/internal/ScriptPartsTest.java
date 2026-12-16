@@ -118,7 +118,7 @@ class ScriptPartsTest {
         SqlGenFixture f = SqlGenFixture.build("sales", pg);
         f.nameIndex.setFilterCondition("\"NAME\" IS NOT NULL");
         SQLIndex descending = SQLIndexes.index("IDX_CUSTOMERS_EMAIL", false, f.customers,
-                (org.eclipse.daanse.cwm.model.cwm.resource.relational.Column) f.customers.getFeature().get(1));
+                (Column) f.customers.getFeature().get(1));
         ((SQLIndexColumn) descending.getIndexedFeature().get(0)).setIsAscending(false);
         f.schema.getOwnedElement().add(descending);
 

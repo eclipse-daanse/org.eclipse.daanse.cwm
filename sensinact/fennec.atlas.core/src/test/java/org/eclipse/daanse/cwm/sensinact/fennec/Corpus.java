@@ -21,7 +21,6 @@ import org.eclipse.daanse.cwm.model.daanse.governance.recording.util.RecordingRu
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ProviderMapping;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.examples.ClassModels;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.examples.Examples;
-import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.util.SensinactBindings;
 import org.eclipse.daanse.cwm.model.daanse.resource.sensinact.Resource;
 import org.eclipse.daanse.cwm.model.daanse.resource.sensinact.util.SensinactStructure;
 import org.eclipse.daanse.cwm.model.daanse.units.SystemOfUnits;

@@ -28,6 +28,7 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Packages;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.ShortIds;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Catalogs;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Columns;
@@ -114,7 +115,7 @@ class TransparencyTest {
     void t3_anElementThatDoesNotResolve() {
         TransparencyLifecycle.retention(assessment, rating, 10, "Europe/Berlin",
                 TransparencyLifecycle.thuertg(governance));
-        Table proxy = org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory.eINSTANCE.createTable();
+        Table proxy = RelationalFactory.eINSTANCE.createTable();
         ((InternalEObject) proxy).eSetProxyURI(URI.createURI("other.xmi#//elsewhere"));
         rating.setDataClass(proxy);
         assertThat(rules(Severity.WARNING)).containsExactly("T3");

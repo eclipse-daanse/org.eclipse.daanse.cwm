@@ -14,8 +14,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.BehavioralFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.Operation;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.Association;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.AssociationEnd;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.RelationshipsFactory;
@@ -61,7 +63,7 @@ class OrmHelpersTest {
     private final CoreFactory core = CoreFactory.eINSTANCE;
     private final RelationalFactory rel = RelationalFactory.eINSTANCE;
     private final EntityMappings em = CWMORMFactory.eINSTANCE.createEntityMappings();
-    private final org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package pkg = core.createPackage();
+    private final Package pkg = core.createPackage();
     private final Schema schema = rel.createSchema();
 
     @Test
@@ -240,7 +242,7 @@ class OrmHelpersTest {
                 .extracting(Finding::message).isEmpty();
     }
 
-    private org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class cls(String name) {
+    private Class cls(String name) {
         var c = core.createClass();
         c.setName(name);
         pkg.getOwnedElement().add(c);

@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
@@ -26,6 +27,8 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.StructuralFeature;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.QualifiedNames;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.ForeignKey;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.NamedColumnSet;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ForeignKeys;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalRules;
@@ -673,8 +676,8 @@ public final class LiquibaseChangelogWriter {
     private static TableReference tableRef(Table t) {
         String schema = schemaNameOf(t);
         return new TableReference(
-                schema == null ? java.util.Optional.empty()
-                        : java.util.Optional.of(new SchemaReference(schema)),
+                schema == null ? Optional.empty()
+                        : Optional.of(new SchemaReference(schema)),
                 t.getName(), TableReference.TYPE_TABLE);
     }
 
@@ -690,15 +693,15 @@ public final class LiquibaseChangelogWriter {
         };
     }
 
-    private static String qualified(org.eclipse.daanse.cwm.model.cwm.resource.relational.NamedColumnSet ncs) {
+    private static String qualified(NamedColumnSet ncs) {
         String schema = schemaNameOf(ncs);
         return schema == null ? ncs.getName() : schema + "." + ncs.getName();
     }
 
     private static List<Column> pkColumns(Table t) {
         return t.getOwnedElement().stream()
-                .filter(org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey.class::isInstance)
-                .map(org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey.class::cast)
+                .filter(PrimaryKey.class::isInstance)
+                .map(PrimaryKey.class::cast)
                 .findFirst()
                 .map(pk -> pk.getFeature().stream()
                         .filter(Column.class::isInstance).map(Column.class::cast).toList())
@@ -707,8 +710,8 @@ public final class LiquibaseChangelogWriter {
 
     private static String pkName(Table t) {
         return t.getOwnedElement().stream()
-                .filter(org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey.class::isInstance)
-                .map(org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey.class::cast)
+                .filter(PrimaryKey.class::isInstance)
+                .map(PrimaryKey.class::cast)
                 .findFirst()
                 .map(pk -> pk.getName() == null || pk.getName().isBlank()
                         ? "pk_" + t.getName() : pk.getName())

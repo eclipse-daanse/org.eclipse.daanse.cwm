@@ -24,12 +24,14 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ChangeableKind;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.DataType;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.StructuralFeature;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Expressions;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.TaggedValues;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.AggregationKind;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.Association;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.AssociationEnd;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.RelationshipsFactory;
+import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.Alignment;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.Limits;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.PeriodStarts;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.RetentionSchedules;
@@ -37,6 +39,10 @@ import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.Stages;
 import org.eclipse.daanse.cwm.model.daanse.governance.obligations.RetentionHold;
 import org.eclipse.daanse.cwm.model.daanse.governance.obligations.util.LegalSources;
 import org.eclipse.daanse.cwm.model.daanse.governance.obligations.util.RetentionHolds;
+import org.eclipse.daanse.cwm.model.daanse.governance.recording.HistorisationKind;
+import org.eclipse.daanse.cwm.model.daanse.governance.recording.Interpolation;
+import org.eclipse.daanse.cwm.model.daanse.governance.recording.LateValueHandling;
+import org.eclipse.daanse.cwm.model.daanse.governance.recording.util.HistorisationRules;
 import org.eclipse.daanse.cwm.model.daanse.governance.recording.util.RecordingRules;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.PathSource;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.examples.ClassModels;
@@ -143,7 +149,7 @@ class ConversionFormsTest {
     @Test
     void oneUnifiedProfilePerProviderWithItsStructure() {
         Service status = Services.optional(battery.provider("battery-sensor"), "status");
-        Resources.optional(status, "signal", (DataType) levelResource().getType());
+        Resources.optional(status, "signal", levelResource().getType());
         CwmToAtlas.Result result = convert(Options.defaults());
         assertThat(result.profiles()).hasSize(1);
         var profile = result.profiles().get(0);
@@ -273,7 +279,7 @@ class ConversionFormsTest {
         Examples.Case c = Examples.battery();
         var dragino = c.mapping("dragino-battery-sensor");
         AdminMappings.description(dragino.getAdmin(), ValueSources.at(ValueSources.path(
-                ValueSources.steps(dragino.getTimestamp()).toArray(new org.eclipse.daanse.cwm.model.cwm.objectmodel.core.StructuralFeature[0])), 1));
+                ValueSources.steps(dragino.getTimestamp()).toArray(new StructuralFeature[0])), 1));
         var result = CwmToAtlas.convert(c.mappings(), EcoreIndex.of(packages), Options.defaults());
         assertThat(notes(result, AtlasNotes.PATH)).singleElement().asString().contains("rxInfo[1].time");
         var description = result.mappings().get(0).getAdmin().getResources().get(0);
@@ -349,7 +355,7 @@ class ConversionFormsTest {
         var batV = ValueSources.steps(SensinactBindings.resourceMappings(
                 SensinactBindings.serviceMappings(battery.mapping("dragino-battery-sensor")).get(0)).get(0).getValue());
         for (Resource r : List.of(cwmFloat, cwmInteger, unknown, enumeration)) {
-            ResourceMappings.create(sm, r, ValueSources.path(batV.toArray(new org.eclipse.daanse.cwm.model.cwm.objectmodel.core.StructuralFeature[0])));
+            ResourceMappings.create(sm, r, ValueSources.path(batV.toArray(new StructuralFeature[0])));
         }
         CwmToAtlas.Result result = convert(Options.defaults());
         var resources = result.mappings().get(0).getServices().get(1).getResources();
@@ -435,8 +441,8 @@ class ConversionFormsTest {
         var rule = RecordingRules.interpolation(RecordingRules.lateValues(RecordingRules.status(
                 RecordingRules.minimumInterval(RecordingRules.heartbeat(RecordingRules.absolute(rules, "abs-1", 0.1,
                         level), Duration.ofHours(1)), Duration.ofMinutes(1)), quality),
-                org.eclipse.daanse.cwm.model.daanse.governance.recording.LateValueHandling.INSERT),
-                org.eclipse.daanse.cwm.model.daanse.governance.recording.Interpolation.STEPPED);
+                LateValueHandling.INSERT),
+                Interpolation.STEPPED);
 
         CwmToAtlas.Result strict = convert(Options.defaults());
         assertThat(notes(strict, AtlasNotes.RULE)).hasSize(5).allSatisfy(n -> {
@@ -483,7 +489,7 @@ class ConversionFormsTest {
         Package rules = ClassModels.pkg(battery.model(), "rules");
         RetentionSchedules.startAt(RetentionSchedules.values(rules, "keep-90d", "P90D", levelResource()),
                 PeriodStarts.aligned(PeriodStarts.valueTime(),
-                        org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.Alignment.END_OF_MONTH, "Europe/Berlin"));
+                        Alignment.END_OF_MONTH, "Europe/Berlin"));
         CwmToAtlas.Result strict = convert(Options.defaults());
         assertThat(notes(strict, AtlasNotes.RULE)).singleElement().satisfies(n -> {
             assertThat(n.severity()).isEqualTo(Note.Severity.ERROR);
@@ -527,8 +533,8 @@ class ConversionFormsTest {
     void aSwingingDoorAHistoryAndRowsAreErrors() {
         Package rules = ClassModels.pkg(battery.model(), "rules");
         RecordingRules.swingingDoor(rules, "door", 0.05, levelResource());
-        org.eclipse.daanse.cwm.model.daanse.governance.recording.util.HistorisationRules.values(rules, "overwrite",
-                org.eclipse.daanse.cwm.model.daanse.governance.recording.HistorisationKind.OVERWRITE,
+        HistorisationRules.values(rules, "overwrite",
+                HistorisationKind.OVERWRITE,
                 battery.provider("battery-sensor"));
         RetentionSchedules.rows(rules, "last-1000-rows", "P1D", PeriodStarts.valueTime(),
                 battery.provider("battery-sensor"));
@@ -546,8 +552,8 @@ class ConversionFormsTest {
     @Test
     void aNewVersionPerValueIsWhatFennecDoes() {
         Package rules = ClassModels.pkg(battery.model(), "rules");
-        org.eclipse.daanse.cwm.model.daanse.governance.recording.util.HistorisationRules.values(rules, "versions",
-                org.eclipse.daanse.cwm.model.daanse.governance.recording.HistorisationKind.NEW_VERSION, levelResource());
+        HistorisationRules.values(rules, "versions",
+                HistorisationKind.NEW_VERSION, levelResource());
         assertThat(notes(convert(Options.defaults()), AtlasNotes.RULE)).isEmpty();
     }
 
@@ -556,7 +562,7 @@ class ConversionFormsTest {
         Package rules = ClassModels.pkg(battery.model(), "rules");
         var schedule = RetentionSchedules.create(rules, "keep-90d",
                 PeriodStarts.aligned(PeriodStarts.valueTime(),
-                        org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.Alignment.END_OF_YEAR, "Europe/Berlin"),
+                        Alignment.END_OF_YEAR, "Europe/Berlin"),
                 levelResource());
         Stages.from(Stages.delete(schedule, "delete", "P90D"), PeriodStarts.valueTime());
         CwmToAtlas.Result result = convert(Options.defaults());

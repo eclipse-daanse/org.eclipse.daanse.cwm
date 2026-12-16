@@ -15,10 +15,16 @@ package org.eclipse.daanse.cwm.data.sink.jdbc;
 
 import java.sql.Connection;
 import java.sql.JDBCType;
+import java.sql.ParameterMetaData;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Types;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.Flow;
+import java.util.function.Function;
 
 import javax.sql.DataSource;
 
@@ -66,7 +72,7 @@ public class DatabaseRecordSink implements RecordSink<RawRecord> {
     // indexed by column, so nothing is looked up or unwrapped per value.
     private String[] sourceFieldNames;
     private JDBCType[] columnTypes;
-    private java.util.function.Function<String, Object>[] converters;
+    private Function<String, Object>[] converters;
 
     /**
      * Columns the model calls boolean but this database stores as a number.
@@ -168,11 +174,11 @@ public class DatabaseRecordSink implements RecordSink<RawRecord> {
             }
 
             List<ColumnDefinition> columns = fieldMappings.stream().map(m -> {
-                ColumnReference ref = new ColumnReference(java.util.Optional.empty(), m.targetFeatureName());
-                ColumnMetaData meta = new ColumnMetaDataRecord(java.sql.JDBCType.OTHER, "OTHER",
-                        java.util.OptionalInt.empty(), java.util.OptionalInt.empty(), java.util.OptionalInt.empty(),
-                        ColumnMetaData.Nullability.UNKNOWN, java.util.OptionalInt.empty(), java.util.Optional.empty(),
-                        java.util.Optional.empty(), ColumnMetaData.AutoIncrement.UNKNOWN,
+                ColumnReference ref = new ColumnReference(Optional.empty(), m.targetFeatureName());
+                ColumnMetaData meta = new ColumnMetaDataRecord(JDBCType.OTHER, "OTHER",
+                        OptionalInt.empty(), OptionalInt.empty(), OptionalInt.empty(),
+                        ColumnMetaData.Nullability.UNKNOWN, OptionalInt.empty(), Optional.empty(),
+                        Optional.empty(), ColumnMetaData.AutoIncrement.UNKNOWN,
                         ColumnMetaData.GeneratedColumn.UNKNOWN);
                 return (ColumnDefinition) new ColumnDefinitionRecord(ref, meta);
             }).toList();
@@ -205,7 +211,7 @@ public class DatabaseRecordSink implements RecordSink<RawRecord> {
         int count = fieldMappings.size();
         sourceFieldNames = new String[count];
         columnTypes = new JDBCType[count];
-        converters = new java.util.function.Function[count];
+        converters = new Function[count];
         booleanAsNumber = new boolean[count];
         // The model states BOOLEAN because that is the logical type; what the
         // column actually is was decided by the dialect when the table was
@@ -223,7 +229,7 @@ public class DatabaseRecordSink implements RecordSink<RawRecord> {
         // it takes only as a BLOB ("a data value of type 'BLOB' from a data value of type 'VARBINARY'"). For a binary
         // the statement is asked; a driver that does not say keeps the model's type.
         nullTypes = new int[count];
-        java.sql.ParameterMetaData parameters = null;
+        ParameterMetaData parameters = null;
         for (int i = 0; i < count; i++) {
             nullTypes[i] = TypeConverter.nullType(columnTypes[i]);
             if (columnTypes[i] == JDBCType.BINARY || columnTypes[i] == JDBCType.VARBINARY
@@ -233,7 +239,7 @@ public class DatabaseRecordSink implements RecordSink<RawRecord> {
                         parameters = preparedStatement.getParameterMetaData();
                     }
                     int said = parameters.getParameterType(i + 1);
-                    if (said != java.sql.Types.OTHER && said != java.sql.Types.NULL) {
+                    if (said != Types.OTHER && said != Types.NULL) {
                         nullTypes[i] = said;
                     }
                 } catch (SQLException | RuntimeException notSaid) {
@@ -260,7 +266,7 @@ public class DatabaseRecordSink implements RecordSink<RawRecord> {
      * the same result the map lookup gave.
      */
     private void resolveSourceIndexes(RawRecord item) {
-        java.util.List<String> names = item.fieldNames();
+        List<String> names = item.fieldNames();
         int[] indexes = new int[sourceFieldNames.length];
         for (int i = 0; i < sourceFieldNames.length; i++) {
             indexes[i] = names.indexOf(sourceFieldNames[i]);
@@ -332,7 +338,7 @@ public class DatabaseRecordSink implements RecordSink<RawRecord> {
     }
 
     /** The rows waiting for their block to fill. */
-    private final List<RawRecord> block = new java.util.ArrayList<>();
+    private final List<RawRecord> block = new ArrayList<>();
 
     /** Binds one record into the parameters starting at {@code base}. */
     private void bindRow(PreparedStatement statement, int base, RawRecord item) throws SQLException {

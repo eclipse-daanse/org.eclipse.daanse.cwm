@@ -48,6 +48,8 @@ import org.eclipse.daanse.cwm.resource.relational.ddl.internal.support.SqlGenFix
 import org.eclipse.daanse.sql.dialect.db.duckdb.DuckDbDialect;
 import org.eclipse.daanse.sql.dialect.db.mssqlserver.MicrosoftSqlServerDialect;
 import org.eclipse.daanse.sql.dialect.db.mysql.MySqlDialect;
+
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -129,9 +131,9 @@ class UnwritableTest {
                 .isInstanceOfSatisfying(UnwritableException.class, e -> assertThat(e.cases())
                         .extracting(Unwritable::element, Unwritable::what, Unwritable::instead)
                         .containsExactlyInAnyOrder(
-                                org.assertj.core.groups.Tuple.tuple("trigger sales.trg_orders_audit", "BEFORE",
+                                Tuple.tuple("trigger sales.trg_orders_audit", "BEFORE",
                                         "written AFTER"),
-                                org.assertj.core.groups.Tuple.tuple("trigger sales.trg_orders_audit",
+                                Tuple.tuple("trigger sales.trg_orders_audit",
                                         "FOR EACH ROW", "written as a statement trigger")));
     }
 
@@ -185,7 +187,7 @@ class UnwritableTest {
         assertThatThrownBy(() -> new DdlGeneratorImpl(sqlServer, STRICT).createElement(trigger))
                 .isInstanceOfSatisfying(UnwritableException.class, e -> assertThat(e.cases())
                         .extracting(Unwritable::element, Unwritable::what, Unwritable::instead)
-                        .containsExactly(org.assertj.core.groups.Tuple.tuple("trigger sales.trg_orders_audit",
+                        .containsExactly(Tuple.tuple("trigger sales.trg_orders_audit",
                                 "WHEN TOTAL > 0", "left out")));
     }
 
@@ -208,7 +210,7 @@ class UnwritableTest {
         assertThat(new DdlGeneratorImpl(sqlServer).createElement(trigger)).isEmpty();
         assertThatThrownBy(() -> strict.create(List.of(f.schema))).isInstanceOfSatisfying(UnwritableException.class,
                 e -> assertThat(e.cases()).extracting(Unwritable::element, Unwritable::what, Unwritable::instead)
-                        .containsExactly(org.assertj.core.groups.Tuple.tuple("trigger sales.trg_orders_audit",
+                        .containsExactly(Tuple.tuple("trigger sales.trg_orders_audit",
                                 "COMPOUND TRIGGER", "left out")));
         assertThatThrownBy(() -> strict.dropElement(trigger)).isInstanceOf(UnwritableException.class);
     }

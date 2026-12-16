@@ -14,6 +14,7 @@ import java.util.List;
 
 import org.eclipse.daanse.cwm.emf.standalone.impl.CwmPath;
 import org.eclipse.daanse.cwm.emf.standalone.impl.EcoreIndex;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.EntityMappings;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.util.OrmModelValidator;
 import org.eclipse.emf.common.util.TreeIterator;
@@ -76,7 +77,7 @@ public final class CwmOrmToEorm {
             if (error) {
                 errors.add(f);
             }
-            String where = f.element() instanceof org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement me
+            String where = f.element() instanceof ModelElement me
                     ? CwmPath.of(me)
                     : CwmPath.of(cwm);
             String message = f.rule() + " " + f.message();

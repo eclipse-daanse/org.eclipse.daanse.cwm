@@ -9,7 +9,11 @@
  **********************************************************************/
 package org.eclipse.daanse.cwm.model.daanse.mapping.relational.build;
 
+import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -27,6 +31,7 @@ import org.eclipse.emf.ecore.EReference;
 import org.eclipse.emf.ecore.EcoreFactory;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
+import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.ecore.xmi.XMLResource;
 import org.eclipse.emf.ecore.xmi.impl.XMIResourceFactoryImpl;
 
@@ -184,8 +189,8 @@ public final class OrmEcoreBuilder {
         if (path == null) {
             return;
         }
-        java.nio.file.Path file = java.nio.file.Path.of(path);
-        String content = java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8);
+        Path file = Path.of(path);
+        String content = Files.readString(file, StandardCharsets.UTF_8);
         if (content.contains("<!--\n/****")) {
             return;
         }
@@ -205,15 +210,15 @@ public final class OrmEcoreBuilder {
             return;
         }
         String result = content.substring(0, nl + 1) + comment + content.substring(nl + 1);
-        java.nio.file.Files.writeString(file, result, java.nio.charset.StandardCharsets.UTF_8);
+        Files.writeString(file, result, StandardCharsets.UTF_8);
     }
 
     /**
      * Builds the metamodel from the CWM Ecores next to {@code moduleDir} (module directory
      * {@code model/daanse/mapping.relational}) and writes it to {@code outFile}.
      */
-    public static void generate(java.io.File moduleDir, java.io.File outFile) throws IOException {
-        java.io.File cwmDir = new java.io.File(moduleDir, "../../cwm").getCanonicalFile();
+    public static void generate(File moduleDir, File outFile) throws IOException {
+        File cwmDir = new File(moduleDir, "../../cwm").getCanonicalFile();
         ResourceSet rs = newResourceSet();
         CwmRefs refs = loadCwmRefs(rs,
                 ecoreUri(cwmDir, "objectmodel.core/model/core.ecore"),
@@ -224,8 +229,8 @@ public final class OrmEcoreBuilder {
         save(new OrmEcoreBuilder(refs).build(), rs, URI.createFileURI(outFile.getAbsolutePath()));
     }
 
-    private static URI ecoreUri(java.io.File cwmDir, String path) {
-        java.io.File f = new java.io.File(cwmDir, path);
+    private static URI ecoreUri(File cwmDir, String path) {
+        File f = new File(cwmDir, path);
         if (!f.isFile()) {
             throw new IllegalStateException("CWM ecore not found: " + f);
         }
@@ -233,7 +238,7 @@ public final class OrmEcoreBuilder {
     }
 
     public static ResourceSet newResourceSet() {
-        ResourceSet rs = new org.eclipse.emf.ecore.resource.impl.ResourceSetImpl();
+        ResourceSet rs = new ResourceSetImpl();
         rs.getResourceFactoryRegistry().getExtensionToFactoryMap().put("ecore", new XMIResourceFactoryImpl());
         return rs;
     }

@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.daanse.governance.recording.AbsoluteChangeRule;
 import org.eclipse.daanse.cwm.model.daanse.governance.recording.ChangedValueRule;
 import org.eclipse.daanse.cwm.model.daanse.governance.recording.LateValueHandling;
@@ -249,7 +250,7 @@ class RecordingTest {
     @Test
     void aChangedStatusRecordsAnUnchangedValue() {
         RecordingRule rule = relative("10.0");
-        rule.setStatusFeature(org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory.eINSTANCE.createAttribute());
+        rule.setStatusFeature(CoreFactory.eINSTANCE.createAttribute());
         Recording.State state = new Recording.State();
         assertThat(Recording.accepts(rule, state, 100.0d, "good", base)).isTrue();
         assertThat(Recording.accepts(rule, state, 100.0d, "good", base.plusSeconds(1))).isFalse();

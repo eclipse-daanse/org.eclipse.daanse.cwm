@@ -22,6 +22,7 @@ import java.util.stream.Stream;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.ElementRule;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.QualifiedNames;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.RuleVocabulary;
@@ -254,7 +255,7 @@ public final class CwmDdlScripts {
         EcoreUtil.Copier copier = new EcoreUtil.Copier();
         Collection<EObject> copies = copier.copyAll(roots);
         copier.copyReferences();
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package holder = CoreFactory.eINSTANCE.createPackage();
+        Package holder = CoreFactory.eINSTANCE.createPackage();
         copies.forEach(copy -> holder.getOwnedElement().add((ModelElement) copy));
         return holder;
     }

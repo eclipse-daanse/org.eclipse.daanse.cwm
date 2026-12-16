@@ -12,10 +12,12 @@ package org.eclipse.daanse.cwm.model.daanse.resource.calc;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.InverseReferences;
 import org.eclipse.emf.common.util.URI;
+import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EReference;
 import org.eclipse.emf.ecore.EStructuralFeature;
@@ -59,7 +61,7 @@ class CalcModelTest {
     void everyReferenceIsOneWayAndNamesItsOppositeRole() {
         int hidden = 0;
         for (var classifier : CalcPackage.eINSTANCE.getEClassifiers()) {
-            if (!(classifier instanceof org.eclipse.emf.ecore.EClass ec)) {
+            if (!(classifier instanceof EClass ec)) {
                 continue;
             }
             for (EReference ref : ec.getEReferences()) {
@@ -262,15 +264,15 @@ class CalcModelTest {
 
     // --------------------------------------------------------------- Helpers
 
-    private static java.util.List<EObject> referencing(ResourceSet set, EObject target,
+    private static List<EObject> referencing(ResourceSet set, EObject target,
             EReference ref) {
         ECrossReferenceAdapter adapter = ECrossReferenceAdapter.getCrossReferenceAdapter(set);
         if (adapter == null) {
-            return java.util.List.of();
+            return List.of();
         }
         return adapter.getInverseReferences(target, true).stream()
                 .filter(s -> s.getEStructuralFeature() == ref)
-                .map(org.eclipse.emf.ecore.EStructuralFeature.Setting::getEObject)
+                .map(EStructuralFeature.Setting::getEObject)
                 .toList();
     }
 

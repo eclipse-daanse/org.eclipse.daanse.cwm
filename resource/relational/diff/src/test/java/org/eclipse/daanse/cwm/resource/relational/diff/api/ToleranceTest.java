@@ -35,8 +35,10 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.ForeignKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ReferentialRuleType;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Catalogs;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ColumnSets;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Columns;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ForeignKeys;
@@ -258,8 +260,8 @@ class ToleranceTest {
                 .as("still counts with %s", tolerance).isFalse();
     }
 
-    private static org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema sales(Catalog catalog) {
-        return org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Catalogs.findSchema(catalog, "sales")
+    private static Schema sales(Catalog catalog) {
+        return Catalogs.findSchema(catalog, "sales")
                 .orElseThrow();
     }
 

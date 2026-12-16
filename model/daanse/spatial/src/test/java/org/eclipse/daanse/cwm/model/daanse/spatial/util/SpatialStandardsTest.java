@@ -20,6 +20,7 @@ import java.util.Map;
 
 import org.eclipse.daanse.cwm.emf.standard.StandardSets;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Model;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
@@ -132,7 +133,7 @@ class SpatialStandardsTest {
         writing.getResources().add(model);
         Model districts = Models.create("districts");
         model.getContents().add(districts);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class district = CoreFactory.eINSTANCE.createClass();
+        Class district = CoreFactory.eINSTANCE.createClass();
         district.setName("district");
         districts.getOwnedElement().add(district);
         Attribute shape = CoreFactory.eINSTANCE.createAttribute();
@@ -155,7 +156,7 @@ class SpatialStandardsTest {
         reading.getResources().add(again);
         again.load(Map.of());
         Model read = (Model) again.getContents().get(0);
-        Attribute readShape = (Attribute) ((org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class) read
+        Attribute readShape = (Attribute) ((Class) read
                 .getOwnedElement().get(0)).getFeature().get(0);
         GeometryFeature shapes = (GeometryFeature) read.getOwnedElement().get(1);
         Resource set = reading.getResource(URI.createURI(SpatialStandards.SET_URI), false);

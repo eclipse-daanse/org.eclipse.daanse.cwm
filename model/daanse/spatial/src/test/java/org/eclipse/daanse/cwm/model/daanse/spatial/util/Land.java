@@ -12,6 +12,8 @@ package org.eclipse.daanse.cwm.model.daanse.spatial.util;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Model;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Namespace;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey;
@@ -160,8 +162,8 @@ final class Land {
         return owned(model, name, CoreFactory.eINSTANCE.createPackage());
     }
 
-    private static <T extends org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement> T owned(
-            org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Namespace owner, String name, T element) {
+    private static <T extends ModelElement> T owned(
+            Namespace owner, String name, T element) {
         element.setName(name);
         owner.getOwnedElement().add(element);
         return element;

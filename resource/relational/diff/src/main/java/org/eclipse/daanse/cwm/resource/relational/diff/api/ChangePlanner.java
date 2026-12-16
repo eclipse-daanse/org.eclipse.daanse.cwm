@@ -12,6 +12,7 @@ package org.eclipse.daanse.cwm.resource.relational.diff.api;
 import java.util.List;
 
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
+import org.eclipse.daanse.cwm.resource.relational.diff.internal.ChangePlannerImpl;
 
 /**
  * Turns a {@link SchemaDiff} into an ordered {@link ChangeOp} list. This is
@@ -44,6 +45,6 @@ public interface ChangePlanner {
 
     /** A stateless planner instance. */
     static ChangePlanner create() {
-        return new org.eclipse.daanse.cwm.resource.relational.diff.internal.ChangePlannerImpl();
+        return new ChangePlannerImpl();
     }
 }

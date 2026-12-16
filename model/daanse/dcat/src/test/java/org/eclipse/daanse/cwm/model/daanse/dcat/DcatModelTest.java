@@ -22,7 +22,10 @@ import org.eclipse.daanse.cwm.model.cwm.analysis.businessnomenclature.Concept;
 import org.eclipse.daanse.cwm.model.cwm.analysis.businessnomenclature.Taxonomy;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.BusinessinformationFactory;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.InverseReferences;
 import org.eclipse.daanse.cwm.model.daanse.dcat.util.Catalogs;
 import org.eclipse.daanse.cwm.model.daanse.dcat.util.Datasets;
@@ -146,7 +149,7 @@ class DcatModelTest {
     void catalogIsDatasetAndPackage() {
         Catalog catalog = DF.createCatalog();
         assertThat(catalog).isInstanceOf(Dataset.class);
-        assertThat(catalog).isInstanceOf(org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package.class);
+        assertThat(catalog).isInstanceOf(Package.class);
 
         // As a package the catalog owns objects without another home in ownedElement.
         ResponsibleParty party = BF.createResponsibleParty();
@@ -158,7 +161,7 @@ class DcatModelTest {
     @Test
     void portalOwnsItsCatalogsAndImportsTakenOverOnes() {
         Portal portal = DF.createPortal();
-        assertThat(portal).isInstanceOf(org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package.class);
+        assertThat(portal).isInstanceOf(Package.class);
         assertThat(DcatPackage.Literals.PORTAL.getEStructuralFeatures()).as("no features of its own").isEmpty();
 
         DataService api = DF.createDataService();
@@ -184,9 +187,9 @@ class DcatModelTest {
     @Test
     void miniModelRoundTripsAndBackNavigates(@TempDir Path tmp) throws Exception {
         // The CWM side: a model that already exists (package HR with the class EMPLOYEE).
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package hr = CF.createPackage();
+        Package hr = CF.createPackage();
         hr.setName("HR");
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class employee = CF.createClass();
+        Class employee = CF.createClass();
         employee.setName("EMPLOYEE");
         hr.getOwnedElement().add(employee);
 
@@ -315,7 +318,7 @@ class DcatModelTest {
         Catalog loadedCatalog = (Catalog) loadedCatalogRes.getContents().get(0);
         Dataset loadedEmployees = Catalogs.datasetStream(loadedCatalog)
                 .filter(d -> "employees".equals(d.getName())).findFirst().orElseThrow();
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement loadedEmployee =
+        ModelElement loadedEmployee =
                 loadedEmployees.getSubject().get(0);
         assertThat(loadedEmployee.getName()).isEqualTo("EMPLOYEE");
         Distribution loadedCsv = loadedEmployees.getDistribution().get(0);

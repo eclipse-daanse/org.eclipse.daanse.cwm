@@ -30,6 +30,8 @@ import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.LifecycleMo
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.LifecycleModelValidator.Severity;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.InternalEObject;
+
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 
 /** One positive and at least one negative case per rule of the validator. */
@@ -108,8 +110,8 @@ class LifecycleModelValidatorTest {
         Stages.delete(schedule, "delete", null);
         List<Finding> findings = LifecycleModelValidator.check(shop.model);
         assertThat(findings).extracting(Finding::rule, Finding::severity).containsExactly(
-                org.assertj.core.groups.Tuple.tuple("L3", Severity.ERROR),
-                org.assertj.core.groups.Tuple.tuple("L3", Severity.WARNING));
+                Tuple.tuple("L3", Severity.ERROR),
+                Tuple.tuple("L3", Severity.WARNING));
         assertThat(findings.get(0).message()).contains("stage cold has no period");
         assertThat(findings.get(1).message()).contains("unless a deletion class gives its term");
     }

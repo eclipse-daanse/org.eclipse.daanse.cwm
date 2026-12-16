@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.logging.Formatter;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import java.util.logging.SimpleFormatter;
 
 import org.eclipse.daanse.cwm.emf.standalone.impl.CwmPackages;
@@ -34,6 +35,7 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.ElementRule;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.TaggedValues;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.UnmatchedRulesException;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util.PrivilegeStereotypes;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
@@ -47,6 +49,9 @@ import org.eclipse.daanse.jdbc.datasource.testkit.api.ActiveDatabase;
 import org.eclipse.daanse.jdbc.datasource.testkit.postgresql.PostgresDatabaseProvider;
 import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
 import org.eclipse.daanse.sql.jdbc.api.MetadataScopeException;
+import org.eclipse.emf.ecore.xmi.XMIResource;
+
+import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
@@ -114,10 +119,10 @@ class CwmJdbcImportTest {
 
     /** The ids the catalog's SQL types are written with. */
     private static List<String> typeIds(Path file, Catalog catalog) {
-        var resource = (org.eclipse.emf.ecore.xmi.XMIResource) CwmPackages.save(file, List.of(catalog));
+        var resource = (XMIResource) CwmPackages.save(file, List.of(catalog));
         Catalog written = (Catalog) resource.getContents().get(0);
         return written.getOwnedElement().stream()
-                .filter(org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType.class::isInstance)
+                .filter(SQLSimpleType.class::isInstance)
                 .map(resource::getID).sorted().toList();
     }
 
@@ -140,7 +145,7 @@ class CwmJdbcImportTest {
         catalog.setName(" ");
         assertThat(CwmJdbcImport.fileName(catalog)).isEqualTo("catalog.xmi");
 
-        org.h2.jdbcx.JdbcDataSource dataSource = new org.h2.jdbcx.JdbcDataSource();
+        JdbcDataSource dataSource = new JdbcDataSource();
         dataSource.setURL(url);
         dataSource.setUser("sa");
         dataSource.setPassword("");
@@ -328,7 +333,7 @@ class CwmJdbcImportTest {
 
     /** The lines {@code CwmJdbcImport} logs while {@code run} runs, each as level and message. */
     private static List<String> logOf(Executable run) throws Throwable {
-        java.util.logging.Logger logger = java.util.logging.Logger.getLogger(CwmJdbcImport.class.getName());
+        Logger logger = Logger.getLogger(CwmJdbcImport.class.getName());
         List<String> lines = new ArrayList<>();
         Formatter formatter = new SimpleFormatter();
         Handler handler = new Handler() {

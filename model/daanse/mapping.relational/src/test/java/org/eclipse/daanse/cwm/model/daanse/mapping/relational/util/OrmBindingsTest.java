@@ -15,10 +15,12 @@ import java.util.List;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.ParameterDirectionKind;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Multiplicity;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.MultiplicityRange;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.Association;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.AssociationEnd;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.RelationshipsFactory;
@@ -32,7 +34,6 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLParameter;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
-import org.eclipse.daanse.cwm.model.daanse.mapping.relational.Basic;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.ElementCollection;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.Embeddable;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.Embedded;
@@ -238,7 +239,7 @@ class OrmBindingsTest {
 
     @Test
     void aPathReadsAsDottedNames() {
-        var override = ((Embedded) lib.member.getEmbedded().get(0)).getAttributeOverride().get(0);
+        var override = lib.member.getEmbedded().get(0).getAttributeOverride().get(0);
         assertThat(OrmBindings.path(override.getCwmPath())).isEqualTo("street");
         assertThat(override.getName()).isEqualTo("street");
         Attribute address = Library.attrOf(lib.member.getCwmClass(), "address");
@@ -297,7 +298,7 @@ class OrmBindingsTest {
     /** Book, Member, Publisher, Author and the embeddable Address — both worlds and the mapping. */
     private static final class Library {
         final EntityMappings em = CWMORMFactory.eINSTANCE.createEntityMappings();
-        final org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package pkg = CORE.createPackage();
+        final Package pkg = CORE.createPackage();
         final Catalog catalog = REL.createCatalog();
         final Schema schema = REL.createSchema();
         final Table tBook;
@@ -389,8 +390,8 @@ class OrmBindingsTest {
             return t;
         }
 
-        static org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class cls(
-                org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package pkg, String name) {
+        static Class cls(
+                Package pkg, String name) {
             var c = CORE.createClass();
             c.setName(name);
             pkg.getOwnedElement().add(c);
@@ -411,7 +412,7 @@ class OrmBindingsTest {
         }
 
         /** A navigable binary association; returns the end typed {@code typeB} (named {@code endB}). */
-        private static AssociationEnd association(org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package pkg,
+        private static AssociationEnd association(Package pkg,
                 String name, Classifier typeA, String endA, Classifier typeB, String endB) {
             Association a = RS.createAssociation();
             a.setName(name);

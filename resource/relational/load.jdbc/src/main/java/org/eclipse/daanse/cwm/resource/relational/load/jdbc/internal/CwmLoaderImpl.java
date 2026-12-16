@@ -94,6 +94,7 @@ import org.eclipse.daanse.sql.jdbc.api.meta.IndexInfo;
 import org.eclipse.daanse.sql.jdbc.api.meta.IndexInfoItem;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
 import org.eclipse.daanse.sql.jdbc.api.meta.StructureInfo;
+import org.eclipse.daanse.sql.jdbc.api.schema.Function;
 import org.eclipse.daanse.sql.jdbc.api.schema.FunctionColumn;
 import org.eclipse.daanse.sql.jdbc.api.schema.ImportedKey;
 import org.eclipse.daanse.sql.jdbc.api.schema.MaterializedView;
@@ -888,7 +889,7 @@ public final class CwmLoaderImpl implements CwmLoader {
                     routineBody(proc.reference().schema(), proc.reference().name(), proc.body(),
                             proc.fullDefinition());
                 }
-                for (org.eclipse.daanse.sql.jdbc.api.schema.Function fn : si.functions()) {
+                for (Function fn : si.functions()) {
                     routineBody(fn.reference().schema(), fn.reference().name(), fn.body(), fn.fullDefinition());
                 }
             }
@@ -945,7 +946,7 @@ public final class CwmLoaderImpl implements CwmLoader {
                 }
                 routine(schemaName, cwmProc, proc.remarks());
             }
-            for (org.eclipse.daanse.sql.jdbc.api.schema.Function fn : si.functions()) {
+            for (Function fn : si.functions()) {
                 String schemaName = fn.reference().schema().map(SchemaReference::name).orElse(null);
                 if (!schemas.containsKey(schemaName) || holdsTriggerBody(triggerProcedures,
                         new ObjectKey(schemaName, fn.reference().name()), fn.body())) {
