@@ -16,6 +16,8 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.DataType;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 class ClassifiersTest {
 
     private static final CoreFactory CF = CoreFactory.eINSTANCE;
@@ -37,7 +39,7 @@ class ClassifiersTest {
         Attribute id = CF.createAttribute();
         id.setName("ID");
 
-        assertThat(Classifiers.featureStream(java.util.List.of(id), Attribute.class))
+        assertThat(Classifiers.featureStream(List.of(id), Attribute.class))
                 .containsExactly(id);
     }
 
@@ -58,7 +60,7 @@ class ClassifiersTest {
     @Test
     void nullSafe() {
         assertThat(Classifiers.featureStream((DataType) null, Attribute.class)).isEmpty();
-        assertThat(Classifiers.featureStream((java.util.List<Attribute>) null, Attribute.class)).isEmpty();
+        assertThat(Classifiers.featureStream((List<Attribute>) null, Attribute.class)).isEmpty();
         assertThat(Classifiers.findFeatureByName(null, Attribute.class, "X")).isEmpty();
         assertThat(Classifiers.findFeatureByName(CF.createDataType(), null, "X")).isEmpty();
         assertThat(Classifiers.findFeatureByName(CF.createDataType(), Attribute.class, null)).isEmpty();

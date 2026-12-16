@@ -20,6 +20,7 @@ import java.util.Map;
 
 import org.eclipse.daanse.cwm.emf.standard.StandardSets;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Model;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Models;
@@ -137,7 +138,7 @@ class SIStandardSetTest {
         writing.getResources().add(model);
         Model boilers = Models.create("boilers");
         model.getContents().add(boilers);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class boiler = CoreFactory.eINSTANCE.createClass();
+        Class boiler = CoreFactory.eINSTANCE.createClass();
         boiler.setName("boiler");
         boilers.getOwnedElement().add(boiler);
         Attribute water = CoreFactory.eINSTANCE.createAttribute();

@@ -19,8 +19,10 @@ import java.util.Map;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.BusinessinformationFactory;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.InverseReferences;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Procedure;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
@@ -28,6 +30,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util.PrivilegeModelValidator;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.EAnnotation;
+import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EPackage;
 import org.eclipse.emf.ecore.EReference;
@@ -71,7 +74,7 @@ class PrivilegeModelTest {
         assertThat(ocl.getDetails().get("hiddenOpposites")).isEqualTo("true");
 
         for (var classifier : pkg.getEClassifiers()) {
-            if (!(classifier instanceof org.eclipse.emf.ecore.EClass eClass)) {
+            if (!(classifier instanceof EClass eClass)) {
                 continue;
             }
             for (EReference ref : eClass.getEReferences()) {
@@ -119,7 +122,7 @@ class PrivilegeModelTest {
         Table employee = RF.createTable();
         employee.setName("EMPLOYEE");
         schema.getOwnedElement().add(employee);
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.Column email =
+        Column email =
                 RF.createColumn();
         email.setName("EMAIL");
         employee.getFeature().add(email);
@@ -129,7 +132,7 @@ class PrivilegeModelTest {
 
         // The privileges without a root container of their own: the parties stand as
         // ownedElement in a plain core::Package (or in the catalog).
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package container =
+        Package container =
                 CoreFactory.eINSTANCE.createPackage();
         container.setName("HR_DB privileges");
 
@@ -187,8 +190,8 @@ class PrivilegeModelTest {
         Map<EObject, ?> unresolved = EcoreUtil.UnresolvedProxyCrossReferencer.find(in);
         assertThat(unresolved).isEmpty();
 
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package loaded =
-                (org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package) loadedRes.getContents().get(0);
+        Package loaded =
+                (Package) loadedRes.getContents().get(0);
         ResponsibleParty loadedReadonly = (ResponsibleParty) loaded.getOwnedElement().get(0);
         TablePrivilege loadedSelect = (TablePrivilege) loadedReadonly.getOwnedElement().get(0);
         Table loadedEmployee = (Table) loadedSelect.getTable();
@@ -205,8 +208,8 @@ class PrivilegeModelTest {
         assertThat(tablePrivileges.get(0).getNamespace().getName()).isEqualTo("readonly");
 
         // The column restriction survives the round trip; from the column back to the privilege.
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.Column loadedEmail =
-                (org.eclipse.daanse.cwm.model.cwm.resource.relational.Column) loadedEmployee.getFeature().get(0);
+        Column loadedEmail =
+                (Column) loadedEmployee.getFeature().get(0);
         List<TablePrivilege> columnRestricted = InverseReferences.referencingList(loadedEmail,
                 PrivilegePackage.eINSTANCE.getTablePrivilege_Column(), TablePrivilege.class);
         assertThat(columnRestricted).hasSize(1);
@@ -248,7 +251,7 @@ class PrivilegeModelTest {
         c.getOwnedElement().add(self);
 
         // A privilege outside a ResponsibleParty: no grantee.
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package pkg =
+        Package pkg =
                 CoreFactory.eINSTANCE.createPackage();
         TablePrivilege stray = PF.createTablePrivilege();
         stray.setName("stray");
@@ -262,7 +265,7 @@ class PrivilegeModelTest {
         foreignColumn.setAction(TablePrivilegeAction.UPDATE);
         Table t1 = RF.createTable();
         t1.setName("t1");
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.Column other = RF.createColumn();
+        Column other = RF.createColumn();
         other.setName("other");
         Table t2 = RF.createTable();
         t2.getFeature().add(other);

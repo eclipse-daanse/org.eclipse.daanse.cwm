@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.NamedColumnSet;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.QueryColumnSet;
@@ -98,7 +99,7 @@ public final class Schemas {
     /** Stream twin of {@link #queryColumnSetsDeep}. */
     public static Stream<QueryColumnSet> queryColumnSetStreamDeep(Schema schema) {
         return Namespaces.ownedElementStreamDeep(schema, QueryColumnSet.class,
-                org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package.class);
+                Package.class);
     }
 
     /** Find an owned table by name. */

@@ -24,6 +24,7 @@ import org.eclipse.fennec.persistence.eorm.Base;
 import org.eclipse.fennec.persistence.eorm.BaseRef;
 import org.eclipse.fennec.persistence.eorm.Column;
 import org.eclipse.fennec.persistence.eorm.ElementCollection;
+import org.eclipse.fennec.persistence.eorm.Embeddable;
 import org.eclipse.fennec.persistence.eorm.Entity;
 import org.eclipse.fennec.persistence.eorm.EntityMappings;
 import org.eclipse.fennec.persistence.eorm.ForeignKey;
@@ -33,6 +34,7 @@ import org.eclipse.fennec.persistence.eorm.JoinTable;
 import org.eclipse.fennec.persistence.eorm.ManyToMany;
 import org.eclipse.fennec.persistence.eorm.ManyToOne;
 import org.eclipse.fennec.persistence.eorm.MappedByRef;
+import org.eclipse.fennec.persistence.eorm.MappedSuperclass;
 import org.eclipse.fennec.persistence.eorm.OneToMany;
 import org.eclipse.fennec.persistence.eorm.OneToOne;
 import org.eclipse.fennec.persistence.eorm.Version;
@@ -180,8 +182,8 @@ class ExplicitOutputTest {
             if (c instanceof Entity e) {
                 return e;
             }
-            if (c instanceof org.eclipse.fennec.persistence.eorm.MappedSuperclass
-                    || c instanceof org.eclipse.fennec.persistence.eorm.Embeddable) {
+            if (c instanceof MappedSuperclass
+                    || c instanceof Embeddable) {
                 return null;
             }
         }

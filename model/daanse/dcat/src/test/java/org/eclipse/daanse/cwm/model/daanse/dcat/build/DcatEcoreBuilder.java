@@ -9,7 +9,11 @@
  **********************************************************************/
 package org.eclipse.daanse.cwm.model.daanse.dcat.build;
 
+import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -113,8 +117,8 @@ public final class DcatEcoreBuilder {
      * Builds the package from the CWM Ecores next to {@code moduleDir} (module directory
      * {@code model/daanse/dcat}) and writes it to {@code outFile}.
      */
-    public static void generate(java.io.File moduleDir, java.io.File outFile) throws IOException {
-        java.io.File cwmDir = new java.io.File(moduleDir, "../../cwm").getCanonicalFile();
+    public static void generate(File moduleDir, File outFile) throws IOException {
+        File cwmDir = new File(moduleDir, "../../cwm").getCanonicalFile();
         ResourceSet rs = newResourceSet();
         CwmRefs refs = loadCwmRefs(rs, ecoreUri(cwmDir, "objectmodel.core/model/core.ecore"),
                 ecoreUri(cwmDir, "foundation.businessinformation/model/businessinformation.ecore"),
@@ -124,8 +128,8 @@ public final class DcatEcoreBuilder {
         save(new DcatEcoreBuilder(refs).build(), rs, URI.createFileURI(outFile.getAbsolutePath()));
     }
 
-    private static URI ecoreUri(java.io.File cwmDir, String path) {
-        java.io.File f = new java.io.File(cwmDir, path);
+    private static URI ecoreUri(File cwmDir, String path) {
+        File f = new File(cwmDir, path);
         if (!f.isFile()) {
             throw new IllegalStateException("CWM ecore not found: " + f);
         }
@@ -205,8 +209,8 @@ public final class DcatEcoreBuilder {
         if (path == null) {
             return;
         }
-        java.nio.file.Path file = java.nio.file.Path.of(path);
-        String content = java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8);
+        Path file = Path.of(path);
+        String content = Files.readString(file, StandardCharsets.UTF_8);
         if (content.contains("<!--\n/****")) {
             return;
         }
@@ -226,7 +230,7 @@ public final class DcatEcoreBuilder {
             return;
         }
         String result = content.substring(0, nl + 1) + comment + content.substring(nl + 1);
-        java.nio.file.Files.writeString(file, result, java.nio.charset.StandardCharsets.UTF_8);
+        Files.writeString(file, result, StandardCharsets.UTF_8);
     }
 
     public static ResourceSet newResourceSet() {

@@ -11,6 +11,7 @@ package org.eclipse.daanse.cwm.model.daanse.mapping.relational.util;
 
 import java.util.List;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.StructuralFeature;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.AssociationOverride;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.AttributeOverride;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.CWMORMFactory;
@@ -29,7 +30,7 @@ public final class Overrides {
 
     /** Overrides the column of the value feature at {@code path} with {@code column}. */
     public static AttributeOverride attribute(OverrideHost host,
-            org.eclipse.daanse.cwm.model.cwm.resource.relational.Column column, StructuralFeature... path) {
+            Column column, StructuralFeature... path) {
         return attribute(host, Columns.of(column), path);
     }
 

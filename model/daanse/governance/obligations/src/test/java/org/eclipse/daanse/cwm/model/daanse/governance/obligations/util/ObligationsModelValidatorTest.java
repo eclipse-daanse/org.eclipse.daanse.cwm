@@ -17,6 +17,7 @@ import java.util.List;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Constraint;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
+import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.AggregateFunction;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.Alignment;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.DataScope;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.FeatureTime;
@@ -240,7 +241,7 @@ class ObligationsModelValidatorTest {
         RetentionObligation books = keep("P8Y");
         RetentionSchedule values = RetentionSchedules.create(lab.governance, "amount-values", endOfYear(), lab.amount);
         Stages.aggregate(values, "monthly", "P1Y", "P1M",
-                org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.AggregateFunction.SUM, null);
+                AggregateFunction.SUM, null);
         assertThat(ObligationsModelValidator.check(lab.model)).isEmpty();
         Obligations.immutable(books);
         assertThat(ObligationsModelValidator.check(lab.model)).extracting(Finding::message).containsExactly(

@@ -64,6 +64,7 @@ import org.eclipse.daanse.cwm.model.daanse.governance.recording.util.RecordingRu
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ArrivalTimeSource;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.LiteralSource;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.PathSource;
+import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ProviderMapping;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ValueSource;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.util.SensinactBindings;
 import org.eclipse.daanse.cwm.model.daanse.resource.sensinact.Provider;
@@ -77,6 +78,7 @@ import org.eclipse.emf.ecore.EDataType;
 import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.EcorePackage;
 import org.eclipse.emf.ecore.util.EcoreUtil;
+import org.eclipse.fennec.event.atlas.model.mapping.AdminMapping;
 import org.eclipse.fennec.event.atlas.model.mapping.ChangeRule;
 import org.eclipse.fennec.event.atlas.model.mapping.DeletionRule;
 import org.eclipse.fennec.event.atlas.model.mapping.DurationUnit;
@@ -91,6 +93,8 @@ import org.eclipse.fennec.event.atlas.model.mapping.ProfileResource;
 import org.eclipse.fennec.event.atlas.model.mapping.ProfileService;
 import org.eclipse.fennec.event.atlas.model.mapping.ProviderStrategy;
 import org.eclipse.fennec.event.atlas.model.mapping.ReferenceMapping;
+import org.eclipse.fennec.event.atlas.model.mapping.ResourceMapping;
+import org.eclipse.fennec.event.atlas.model.mapping.ServiceMapping;
 import org.eclipse.fennec.event.atlas.model.mapping.TimestampMapping;
 import org.eclipse.fennec.event.atlas.model.mapping.TimestampStrategy;
 
@@ -148,7 +152,7 @@ final class AtlasConversion {
         DEFAULT_TYPES.put("Numeric", "EBigDecimal");
     }
 
-    private final List<org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ProviderMapping> mappings;
+    private final List<ProviderMapping> mappings;
     private final EcoreIndex index;
     private final Options options;
     private final List<Note> notes = new ArrayList<>();
@@ -159,7 +163,7 @@ final class AtlasConversion {
     private final Instant now;
     private final boolean lenient;
 
-    AtlasConversion(Collection<org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ProviderMapping> mappings, EcoreIndex index,
+    AtlasConversion(Collection<ProviderMapping> mappings, EcoreIndex index,
             Options options, boolean lenient) {
         this.mappings = List.copyOf(mappings);
         this.index = index;
@@ -195,7 +199,7 @@ final class AtlasConversion {
     }
 
     private org.eclipse.fennec.event.atlas.model.mapping.ProviderMapping providerMapping(
-            org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ProviderMapping pm) {
+            ProviderMapping pm) {
         var out = F.createProviderMapping();
         out.setMid(pm.getName());
         for (var c : pm.getSourceClass()) {
@@ -235,7 +239,7 @@ final class AtlasConversion {
         return out;
     }
 
-    private org.eclipse.fennec.event.atlas.model.mapping.ServiceMapping serviceMapping(
+    private ServiceMapping serviceMapping(
             org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ServiceMapping sm, TimestampMapping providerTimestamp) {
         var out = F.createServiceMapping();
         Service service = sm.getService();
@@ -259,7 +263,7 @@ final class AtlasConversion {
         return out;
     }
 
-    private org.eclipse.fennec.event.atlas.model.mapping.ResourceMapping resourceMapping(
+    private ResourceMapping resourceMapping(
             org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ResourceMapping rm, TimestampMapping timestamp) {
         Resource resource = rm.getResource();
         var out = F.createResourceMapping();
@@ -322,8 +326,8 @@ final class AtlasConversion {
         return Quantities.unitOf(resource).map(Unit::getSymbol);
     }
 
-    private org.eclipse.fennec.event.atlas.model.mapping.AdminMapping admin(
-            org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ProviderMapping pm, TimestampMapping providerTimestamp) {
+    private AdminMapping admin(
+            ProviderMapping pm, TimestampMapping providerTimestamp) {
         var out = F.createAdminMapping();
         out.setMid(ADMIN);
         out.setName(staticName("Admin"));

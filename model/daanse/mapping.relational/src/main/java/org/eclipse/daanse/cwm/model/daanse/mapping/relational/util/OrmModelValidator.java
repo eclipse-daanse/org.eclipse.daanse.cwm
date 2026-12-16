@@ -27,6 +27,7 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.MultiplicityRange;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.StructuralFeature;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.Association;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.AssociationEnd;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.NamedColumnSet;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalPackage;
@@ -68,7 +69,6 @@ import org.eclipse.daanse.cwm.model.daanse.mapping.relational.ManyToOne;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.MapKey;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.MappedSuperclass;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.NamedAttributeNode;
-import org.eclipse.daanse.cwm.model.daanse.mapping.relational.NamedEntityGraph;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.NamedNativeQuery;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.OneToMany;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.OneToOne;
@@ -590,7 +590,7 @@ public final class OrmModelValidator {
         }
 
         private void inTables(Entity e, EObject where,
-                org.eclipse.daanse.cwm.model.cwm.resource.relational.Column col, Set<NamedColumnSet> tables) {
+                Column col, Set<NamedColumnSet> tables) {
             if (col != null && !tables.contains(col.getOwner())) {
                 error("E3", where, label(where) + ": the column " + qualified(col) + " does not lie in a "
                         + "table of " + label(e) + ".");
@@ -606,7 +606,7 @@ public final class OrmModelValidator {
         }
 
         /** Warns when the nullability of the column and the lower bound of the feature disagree. */
-        private void nullability(AttributeMapping m, org.eclipse.daanse.cwm.model.cwm.resource.relational.Column col) {
+        private void nullability(AttributeMapping m, Column col) {
             StructuralFeature f = OrmBindings.featureOf(m);
             if (col == null || f == null || f.getMultiplicity() == null || f.getMultiplicity().getRange().isEmpty()
                     || m instanceof Id) {
@@ -812,7 +812,7 @@ public final class OrmModelValidator {
 
         private void doubleColumns() {
             for (Entity e : em.getEntity()) {
-                Map<org.eclipse.daanse.cwm.model.cwm.resource.relational.Column, List<Boolean>> uses = new LinkedHashMap<>();
+                Map<Column, List<Boolean>> uses = new LinkedHashMap<>();
                 for (Base b : bases(e)) {
                     use(uses, b.getColumn());
                 }
@@ -855,7 +855,7 @@ public final class OrmModelValidator {
             }
         }
 
-        private static void use(Map<org.eclipse.daanse.cwm.model.cwm.resource.relational.Column, List<Boolean>> uses,
+        private static void use(Map<Column, List<Boolean>> uses,
                 org.eclipse.daanse.cwm.model.daanse.mapping.relational.Column c) {
             if (c != null && c.getCwmColumn() != null) {
                 boolean writes = !c.isSetInsertable() || c.isInsertable() || !c.isSetUpdatable() || c.isUpdatable();
@@ -863,7 +863,7 @@ public final class OrmModelValidator {
             }
         }
 
-        private static void use(Map<org.eclipse.daanse.cwm.model.cwm.resource.relational.Column, List<Boolean>> uses,
+        private static void use(Map<Column, List<Boolean>> uses,
                 Join j) {
             if (j == null) {
                 return;
@@ -971,7 +971,7 @@ public final class OrmModelValidator {
             if (pk == null) {
                 return;
             }
-            List<org.eclipse.daanse.cwm.model.cwm.resource.relational.Column> idColumns = new ArrayList<>();
+            List<Column> idColumns = new ArrayList<>();
             for (Id i : e.getId()) {
                 if (i.getColumn() != null) {
                     idColumns.add(i.getColumn().getCwmColumn());
@@ -1060,7 +1060,7 @@ public final class OrmModelValidator {
             if (rsm == null || q.getCwmQuery() == null) {
                 return;
             }
-            List<org.eclipse.daanse.cwm.model.cwm.resource.relational.Column> columns = new ArrayList<>();
+            List<Column> columns = new ArrayList<>();
             for (EntityResult er : rsm.getEntityResult()) {
                 er.getFieldResult().forEach(f -> columns.add(f.getCwmColumn()));
                 if (er.getCwmDiscriminatorColumn() != null) {
@@ -1224,7 +1224,7 @@ public final class OrmModelValidator {
         }
 
         private void unmappedColumns() {
-            Set<org.eclipse.daanse.cwm.model.cwm.resource.relational.Column> used = new LinkedHashSet<>();
+            Set<Column> used = new LinkedHashSet<>();
             Set<NamedColumnSet> tables = new LinkedHashSet<>();
             for (Iterator<EObject> it = em.eAllContents(); it.hasNext();) {
                 EObject o = it.next();
@@ -1246,7 +1246,7 @@ public final class OrmModelValidator {
             }
             for (NamedColumnSet t : tables) {
                 for (var f : t.getFeature()) {
-                    if (f instanceof org.eclipse.daanse.cwm.model.cwm.resource.relational.Column c && !used.contains(c)) {
+                    if (f instanceof Column c && !used.contains(c)) {
                         warning("E11", c, "Column " + qualified(c) + " is not used by any mapping "
                                 + "(unmapped column).");
                     }
@@ -1373,7 +1373,7 @@ public final class OrmModelValidator {
         return t.getName() != null ? t.getName() : name(t.getCwmClass());
     }
 
-    private static String qualified(org.eclipse.daanse.cwm.model.cwm.resource.relational.Column c) {
+    private static String qualified(Column c) {
         return c.getOwner() == null ? name(c) : name(c.getOwner()) + "." + name(c);
     }
 

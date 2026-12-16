@@ -16,9 +16,13 @@ import java.util.List;
 
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.BusinessinformationFactory;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.ParameterDirectionKind;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.TaggedValues;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Procedure;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLParameter;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ProcedureType;
@@ -131,9 +135,9 @@ class PrivilegeSqlGeneratorTest {
 
     @Test
     void columnRestrictionRendersAsColumnList() {
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.Column email = RF.createColumn();
+        Column email = RF.createColumn();
         email.setName("email");
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.Column name = RF.createColumn();
+        Column name = RF.createColumn();
         name.setName("name");
         employee.getFeature().add(email);
         employee.getFeature().add(name);
@@ -238,17 +242,17 @@ class PrivilegeSqlGeneratorTest {
         Procedure function = RF.createProcedure();
         function.setName("fn_overload");
         function.setType(ProcedureType.FUNCTION);
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType type = RF.createSQLSimpleType();
+        SQLSimpleType type = RF.createSQLSimpleType();
         type.setName(typeName);
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLParameter in = RF.createSQLParameter();
+        SQLParameter in = RF.createSQLParameter();
         in.setName("value");
-        in.setKind(org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.ParameterDirectionKind.PDK_IN);
+        in.setKind(ParameterDirectionKind.PDK_IN);
         in.setType(type);
         function.getParameter().add(in);
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType text = RF.createSQLSimpleType();
+        SQLSimpleType text = RF.createSQLSimpleType();
         text.setName("text");
-        org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLParameter result = RF.createSQLParameter();
-        result.setKind(org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.ParameterDirectionKind.PDK_RETURN);
+        SQLParameter result = RF.createSQLParameter();
+        result.setKind(ParameterDirectionKind.PDK_RETURN);
         result.setType(text);
         function.getParameter().add(result);
         employee.getNamespace().getOwnedElement().add(function);

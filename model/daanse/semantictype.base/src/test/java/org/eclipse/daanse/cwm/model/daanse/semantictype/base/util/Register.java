@@ -9,6 +9,7 @@
  **********************************************************************/
 package org.eclipse.daanse.cwm.model.daanse.semantictype.base.util;
 
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.DataType;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Model;
@@ -94,8 +95,8 @@ final class Register {
     }
 
     /** A class that is no relational column set, as an OLAP attribute or dimension is. */
-    org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class plainClass(String name) {
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class c = CoreFactory.eINSTANCE.createClass();
+    Class plainClass(String name) {
+        Class c = CoreFactory.eINSTANCE.createClass();
         c.setName(name);
         model.getOwnedElement().add(c);
         return c;

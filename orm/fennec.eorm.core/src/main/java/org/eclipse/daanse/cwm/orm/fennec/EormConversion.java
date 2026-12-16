@@ -99,17 +99,23 @@ import org.eclipse.emf.ecore.EPackage;
 import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.fennec.persistence.eorm.AccessType;
+import org.eclipse.fennec.persistence.eorm.BaseColumn;
+import org.eclipse.fennec.persistence.eorm.BaseRef;
 import org.eclipse.fennec.persistence.eorm.ConstraintMode;
 import org.eclipse.fennec.persistence.eorm.DiscriminatorType;
 import org.eclipse.fennec.persistence.eorm.EClassObject;
 import org.eclipse.fennec.persistence.eorm.EFeatureObject;
 import org.eclipse.fennec.persistence.eorm.EORMFactory;
+import org.eclipse.fennec.persistence.eorm.EntityListeners;
 import org.eclipse.fennec.persistence.eorm.EnumType;
 import org.eclipse.fennec.persistence.eorm.FetchType;
+import org.eclipse.fennec.persistence.eorm.ForeignKey;
 import org.eclipse.fennec.persistence.eorm.GenerationType;
 import org.eclipse.fennec.persistence.eorm.InheritanceType;
+import org.eclipse.fennec.persistence.eorm.JoinColumn;
 import org.eclipse.fennec.persistence.eorm.LockModeType;
 import org.eclipse.fennec.persistence.eorm.ParameterMode;
+import org.eclipse.fennec.persistence.eorm.PrimaryKeyJoinColumn;
 import org.eclipse.fennec.persistence.eorm.TemporalType;
 
 /**
@@ -503,7 +509,7 @@ final class EormConversion {
         callbacks(t.getLifecycleCallback(), out);
     }
 
-    private org.eclipse.fennec.persistence.eorm.EntityListeners listeners(List<EntityListener> used) {
+    private EntityListeners listeners(List<EntityListener> used) {
         var out = F.createEntityListeners();
         for (EntityListener l : used) {
             var el = F.createEntityListener();
@@ -813,7 +819,7 @@ final class EormConversion {
         return out;
     }
 
-    private void relationship(RelationshipMapping r, org.eclipse.fennec.persistence.eorm.BaseRef out) {
+    private void relationship(RelationshipMapping r, BaseRef out) {
         out.setName(name(r));
         out.setAccessibleObject(featureObject(r.getCwmAssociationEnd(), r));
         if (r.isSetAccess()) {
@@ -1037,7 +1043,7 @@ final class EormConversion {
         return out;
     }
 
-    private static void flags(Column c, org.eclipse.fennec.persistence.eorm.BaseColumn out) {
+    private static void flags(Column c, BaseColumn out) {
         if (c.isSetInsertable()) {
             out.setInsertable(c.isInsertable());
         }
@@ -1051,7 +1057,7 @@ final class EormConversion {
         return owner instanceof Entity ? OrmBindings.tableOf(owner) : null;
     }
 
-    private void joinColumns(EList<org.eclipse.fennec.persistence.eorm.JoinColumn> out, Join join,
+    private void joinColumns(EList<JoinColumn> out, Join join,
             NamedColumnSet ownTable) {
         for (JoinPair p : OrmBindings.joinColumns(join)) {
             var jc = F.createJoinColumn();
@@ -1073,7 +1079,7 @@ final class EormConversion {
         }
     }
 
-    private void primaryKeyJoinColumns(EList<org.eclipse.fennec.persistence.eorm.PrimaryKeyJoinColumn> out,
+    private void primaryKeyJoinColumns(EList<PrimaryKeyJoinColumn> out,
             Join join) {
         for (JoinPair p : OrmBindings.joinColumns(join)) {
             var jc = F.createPrimaryKeyJoinColumn();
@@ -1090,7 +1096,7 @@ final class EormConversion {
     }
 
     /** The foreign key of a join: the catalog constraint by name, or {@code NO_CONSTRAINT} for bare column pairs. */
-    private org.eclipse.fennec.persistence.eorm.ForeignKey foreignKey(Join join) {
+    private ForeignKey foreignKey(Join join) {
         var out = F.createForeignKey();
         out.setDescription(keep(join));
         if (join.getCwmForeignKey() != null) {

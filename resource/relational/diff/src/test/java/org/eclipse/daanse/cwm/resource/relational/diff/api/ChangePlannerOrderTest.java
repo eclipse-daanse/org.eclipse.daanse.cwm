@@ -14,7 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.sql.Types;
 import java.util.List;
 
-import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.ForeignKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey;
@@ -105,7 +104,7 @@ class ChangePlannerOrderTest {
     private static Column column(Table table, String name, SQLSimpleType type) {
         Column c = R.createColumn();
         c.setName(name);
-        c.setType((Classifier) type);
+        c.setType(type);
         c.setIsNullable(NullableType.COLUMN_NO_NULLS);
         table.getFeature().add(c);
         return c;

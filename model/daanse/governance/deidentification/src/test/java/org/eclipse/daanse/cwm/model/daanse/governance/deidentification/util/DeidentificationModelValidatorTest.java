@@ -30,6 +30,7 @@ import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.Diversity
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.Outcome;
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.PseudonymMethod;
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.PseudonymizationDomain;
+import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.Removal;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.RetentionSchedule;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.LifecycleModelValidator.Finding;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.LifecycleModelValidator.Severity;
@@ -37,6 +38,8 @@ import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.PeriodStart
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.RetentionSchedules;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.InternalEObject;
+
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 
 /** One positive and at least one negative case per rule of the validator. */
@@ -107,8 +110,8 @@ class DeidentificationModelValidatorTest {
         p.unsetOutcome();
         Policies.refreshed(p);
         assertThat(findings()).extracting(Finding::severity, Finding::message).containsExactly(
-                org.assertj.core.groups.Tuple.tuple(Severity.ERROR, "policy 'statistics' claims no outcome."),
-                org.assertj.core.groups.Tuple.tuple(Severity.WARNING, "policy 'statistics': the role of insuranceNo is "
+                Tuple.tuple(Severity.ERROR, "policy 'statistics' claims no outcome."),
+                Tuple.tuple(Severity.WARNING, "policy 'statistics': the role of insuranceNo is "
                         + "not set; it counts as identifying."));
     }
 
@@ -133,7 +136,7 @@ class DeidentificationModelValidatorTest {
         DeidentificationPolicy p = statistics();
         Treatments.unchanged(p, clinic.name, IDENTIFYING);
         p.getTreatment().removeIf(t -> t.getFeature() == clinic.name && t instanceof
-                org.eclipse.daanse.cwm.model.daanse.governance.deidentification.Removal);
+                Removal);
         p.getModel().clear();
         Policies.refreshed(p);
         assertThat(findings()).filteredOn(f -> f.rule().equals("D2")).extracting(Finding::message).containsExactly(
@@ -259,8 +262,8 @@ class DeidentificationModelValidatorTest {
         control.getConstrainedElement().add(clinic.data);
         DisclosureControls.dominance(control, 2, 120);
         assertThat(findings()).extracting(Finding::severity, Finding::rule).containsExactly(
-                org.assertj.core.groups.Tuple.tuple(Severity.WARNING, "D8"),
-                org.assertj.core.groups.Tuple.tuple(Severity.ERROR, "D8"));
+                Tuple.tuple(Severity.WARNING, "D8"),
+                Tuple.tuple(Severity.ERROR, "D8"));
     }
 
     @Test

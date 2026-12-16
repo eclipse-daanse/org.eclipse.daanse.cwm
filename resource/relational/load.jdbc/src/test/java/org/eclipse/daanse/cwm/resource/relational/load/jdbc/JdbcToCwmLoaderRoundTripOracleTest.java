@@ -204,11 +204,11 @@ class JdbcToCwmLoaderRoundTripOracleTest {
             assertThat(view.getQueryExpression().getBody()).isNotBlank();
 
             // BEFORE INSERT OR UPDATE → one CWM Trigger per event, suffixed.
-            List<org.eclipse.daanse.cwm.model.cwm.resource.relational.Trigger> triggersForCustomers = customers
+            List<Trigger> triggersForCustomers = customers
                     .getTrigger().stream().filter(t -> t.getName().toUpperCase().startsWith("TRG_AUDIT")).toList();
             assertThat(triggersForCustomers).as("multi-event Oracle trigger splits into one CWM Trigger per event")
                     .extracting(t -> t.getName()).containsExactlyInAnyOrder("TRG_AUDIT_INSERT", "TRG_AUDIT_UPDATE");
-            org.eclipse.daanse.cwm.model.cwm.resource.relational.Trigger loadedTrg = triggersForCustomers.stream()
+            Trigger loadedTrg = triggersForCustomers.stream()
                     .filter(t -> "TRG_AUDIT_INSERT".equals(t.getName())).findFirst().orElseThrow();
             assertThat(loadedTrg.eContainer()).as("the schema owns the trigger").isSameAs(customers.getNamespace());
             assertThat(loadedTrg.getConditionTiming()).isEqualTo(ConditionTimingType.BEFORE);

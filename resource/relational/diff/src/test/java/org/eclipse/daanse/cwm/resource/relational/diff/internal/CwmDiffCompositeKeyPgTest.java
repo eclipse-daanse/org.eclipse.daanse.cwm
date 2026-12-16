@@ -36,7 +36,6 @@ import org.eclipse.daanse.cwm.resource.relational.ddl.internal.DdlGeneratorFacto
 import org.eclipse.daanse.sql.jdbc.api.DatabaseService;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
 import org.eclipse.daanse.sql.jdbc.api.meta.StructureInfo;
-import org.eclipse.daanse.sql.model.schema.TableReference;
 import org.eclipse.daanse.sql.jdbc.impl.DatabaseServiceImpl;
 import org.eclipse.daanse.sql.dialect.api.Dialect;
 import org.eclipse.daanse.sql.dialect.db.postgresql.PostgreSqlDialect;

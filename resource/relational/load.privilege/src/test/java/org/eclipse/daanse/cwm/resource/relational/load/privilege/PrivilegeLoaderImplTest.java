@@ -16,6 +16,7 @@ import java.util.Optional;
 
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Procedure;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
@@ -321,7 +322,7 @@ class PrivilegeLoaderImplTest {
         customers.setName("customers");
         schema.getOwnedElement().add(customers);
         for (String col : List.of("email", "name")) {
-            org.eclipse.daanse.cwm.model.cwm.resource.relational.Column column = rf.createColumn();
+            Column column = rf.createColumn();
             column.setName(col);
             customers.getFeature().add(column);
         }

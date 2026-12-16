@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -452,7 +453,7 @@ public final class NotationModelValidator {
             String storedAs = String.join(" or ", stored.stream().sorted().map(NotationModelValidator::what)
                     .toList());
             findings.add(NT12.at(r, path(r) + ": " + path(e) + " is of type " + type.name() + " ("
-                    + type.kind().name().toLowerCase(java.util.Locale.ROOT) + "); a " + words(formName)
+                    + type.kind().name().toLowerCase(Locale.ROOT) + "); a " + words(formName)
                     + (type.storage() ? " is stored as " + storedAs : " writes " + what(value) + " as " + storedAs)));
             return false;
         }
@@ -505,12 +506,12 @@ public final class NotationModelValidator {
         case NUMBER -> "a number";
         case TEMPORAL -> "a time";
         case BOOLEAN -> "a truth value";
-        default -> kind.name().toLowerCase(java.util.Locale.ROOT);
+        default -> kind.name().toLowerCase(Locale.ROOT);
         };
     }
 
     private static String words(String camelCase) {
-        return camelCase.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(java.util.Locale.ROOT);
+        return camelCase.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(Locale.ROOT);
     }
 
     private static boolean isParameter(EObject o) {

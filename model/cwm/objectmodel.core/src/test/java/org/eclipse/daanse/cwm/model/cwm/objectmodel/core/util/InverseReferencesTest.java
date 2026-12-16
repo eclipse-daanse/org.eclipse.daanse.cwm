@@ -15,7 +15,9 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CorePackage;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.DataType;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Dependency;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.emf.common.util.URI;
+import org.eclipse.emf.ecore.EReference;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.emf.ecore.resource.impl.ResourceImpl;
@@ -27,7 +29,7 @@ class InverseReferencesTest {
     private static final CoreFactory CF = CoreFactory.eINSTANCE;
     // Dependency.supplier ist eine MOF-Reference ohne eOpposite und wird daher vom
     // ECrossReferenceAdapter indiziert - genau der Fall, den diese Klasse bedient.
-    private static final org.eclipse.emf.ecore.EReference DEP_SUPPLIER =
+    private static final EReference DEP_SUPPLIER =
             CorePackage.Literals.DEPENDENCY__SUPPLIER;
 
     private static Dependency dependOn(DataType t) {
@@ -73,7 +75,7 @@ class InverseReferencesTest {
     @Test
     void bareInMemoryTree_resolvesViaContainmentRoot() {
         // No resource at all — legitimate throw-away use; anchors share a containment root.
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package pkg = CF.createPackage();
+        Package pkg = CF.createPackage();
         DataType t = CF.createDataType();
         t.setName("EMP");
         pkg.getOwnedElement().add(t);

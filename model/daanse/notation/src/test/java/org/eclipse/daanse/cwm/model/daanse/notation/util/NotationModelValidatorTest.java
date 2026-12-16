@@ -14,6 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
 import org.eclipse.daanse.cwm.model.daanse.notation.BooleanText;
 import org.eclipse.daanse.cwm.model.daanse.notation.Notation;
 import org.eclipse.daanse.cwm.model.daanse.notation.TemporalForm;
@@ -33,7 +35,7 @@ class NotationModelValidatorTest {
 
     private final Stations s = new Stations();
 
-    private Notation on(String name, org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement... elements) {
+    private Notation on(String name, ModelElement... elements) {
         return Notations.create(s.notes, name, elements);
     }
 
@@ -260,7 +262,7 @@ class NotationModelValidatorTest {
         assertThat(rules()).as("resolves").doesNotContain("NT17");
         Unit missing = UnitsFactory.eINSTANCE.createBaseUnit();
         ((InternalEObject) missing).eSetProxyURI(URI.createURI("units.xmi#_nowhere"));
-        Attribute ghost = org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory.eINSTANCE.createAttribute();
+        Attribute ghost = CoreFactory.eINSTANCE.createAttribute();
         ((InternalEObject) ghost).eSetProxyURI(URI.createURI("design.xmi#_nowhere"));
         Notations.temporalNumber(on("ghost", ghost), Notations.UNIX_EPOCH, missing);
         assertThat(warnings("NT17")).as("the element and the unit").extracting(Finding::message).hasSize(2)

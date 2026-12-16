@@ -14,10 +14,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Multiplicity;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.MultiplicityRange;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.StructuralFeature;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.Association;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.AssociationEnd;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.RelationshipsFactory;
@@ -377,7 +380,7 @@ class OrmModelValidatorTest {
                 .toList();
     }
 
-    private static void multiplicity(org.eclipse.daanse.cwm.model.cwm.objectmodel.core.StructuralFeature f,
+    private static void multiplicity(StructuralFeature f,
             long lower, long upper) {
         Multiplicity m = CoreFactory.eINSTANCE.createMultiplicity();
         MultiplicityRange r = CoreFactory.eINSTANCE.createMultiplicityRange();
@@ -387,8 +390,8 @@ class OrmModelValidatorTest {
         f.setMultiplicity(m);
     }
 
-    private static org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class cls(
-            org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package pkg, String name) {
+    private static Class cls(
+            Package pkg, String name) {
         var c = CoreFactory.eINSTANCE.createClass();
         c.setName(name);
         pkg.getOwnedElement().add(c);
@@ -409,7 +412,7 @@ class OrmModelValidatorTest {
      */
     private static final class Shop {
         final EntityMappings em = CWMORMFactory.eINSTANCE.createEntityMappings();
-        final org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package pkg = CoreFactory.eINSTANCE.createPackage();
+        final Package pkg = CoreFactory.eINSTANCE.createPackage();
         final Schema schema = RelationalFactory.eINSTANCE.createSchema();
         final Attribute customerName;
         final Attribute orderTotal;

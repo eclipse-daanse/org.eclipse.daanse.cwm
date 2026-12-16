@@ -14,7 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.sql.Types;
 import java.util.Set;
 
-import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType;
@@ -111,7 +110,7 @@ class DiffLinkSourcesTest {
         s.getOwnedElement().add(table);
         Column c = R.createColumn();
         c.setName(colName);
-        c.setType((Classifier) t);
+        c.setType(t);
         c.setIsNullable(NullableType.COLUMN_NULLABLE);
         table.getFeature().add(c);
         return s;

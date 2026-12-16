@@ -848,7 +848,7 @@ public final class DdlGeneratorImpl implements DdlGenerator {
                 : dialect.ddlGenerator().createTable(tref, cols, pk, inline, ifNotExists);
     }
 
-    private static String primaryKeyName(Table table, java.util.function.Function<ModelElement, String> names) {
+    private static String primaryKeyName(Table table, Function<ModelElement, String> names) {
         return Tables.findPrimaryKey(table).map(names).orElse(null);
     }
 

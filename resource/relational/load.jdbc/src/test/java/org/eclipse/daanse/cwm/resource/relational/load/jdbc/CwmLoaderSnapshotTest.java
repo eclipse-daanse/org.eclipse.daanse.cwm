@@ -33,6 +33,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.ForeignKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Procedure;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLIndex;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.View;
@@ -49,6 +50,8 @@ import org.eclipse.daanse.sql.jdbc.api.schema.ImportedKey;
 import org.eclipse.daanse.sql.jdbc.record.schema.ImportedKeyRecord;
 import org.eclipse.daanse.sql.model.schema.ColumnReference;
 import org.eclipse.daanse.sql.model.schema.TableReference;
+import org.eclipse.daanse.sql.model.schema.Trigger;
+
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
@@ -147,7 +150,7 @@ class CwmLoaderSnapshotTest {
         assertThat(target.getFeature()).extracting(ModelElement::getName).containsExactly("code");
         assertThat(target.eContainer()).isSameAs(table(catalog, "customer"));
         assertThat(catalog.eAllContents()).toIterable().as("the unique index is the key's, not one more")
-                .noneMatch(o -> o instanceof org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLIndex);
+                .noneMatch(o -> o instanceof SQLIndex);
     }
 
     @Test
@@ -166,11 +169,11 @@ class CwmLoaderSnapshotTest {
     void anInsteadOfTriggerIsNotReadAsABeforeTrigger() {
         Snapshot snapshot = new Snapshot().table("s", "orders", "id")
                 .trigger("s", "orders", "trg_orders_instead",
-                        org.eclipse.daanse.sql.model.schema.Trigger.TriggerTiming.INSTEAD_OF,
-                        org.eclipse.daanse.sql.model.schema.Trigger.TriggerEvent.INSERT)
+                        Trigger.TriggerTiming.INSTEAD_OF,
+                        Trigger.TriggerEvent.INSERT)
                 .trigger("s", "orders", "trg_orders_before",
-                        org.eclipse.daanse.sql.model.schema.Trigger.TriggerTiming.BEFORE,
-                        org.eclipse.daanse.sql.model.schema.Trigger.TriggerEvent.INSERT);
+                        Trigger.TriggerTiming.BEFORE,
+                        Trigger.TriggerEvent.INSERT);
 
         Table orders = onlyTable(load(snapshot));
 
@@ -185,10 +188,10 @@ class CwmLoaderSnapshotTest {
      */
     @Test
     void aTriggerThatOnlyCallsItsProcedureHasTheBodyOfThatProcedure() {
-        org.eclipse.daanse.sql.model.schema.Trigger.TriggerTiming before =
-                org.eclipse.daanse.sql.model.schema.Trigger.TriggerTiming.BEFORE;
-        org.eclipse.daanse.sql.model.schema.Trigger.TriggerEvent insert =
-                org.eclipse.daanse.sql.model.schema.Trigger.TriggerEvent.INSERT;
+        Trigger.TriggerTiming before =
+                Trigger.TriggerTiming.BEFORE;
+        Trigger.TriggerEvent insert =
+                Trigger.TriggerEvent.INSERT;
         Snapshot snapshot = new Snapshot().table("s", "orders", "id")
                 .trigger("s", "orders", "trg_audit", before, insert, "CALL `s`.`trg_audit_fn`()")
                 .procedure("s", "trg_audit_fn", "BEGIN SET @n = 1; END",

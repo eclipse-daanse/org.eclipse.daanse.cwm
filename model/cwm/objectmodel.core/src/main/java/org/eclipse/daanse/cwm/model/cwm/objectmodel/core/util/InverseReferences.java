@@ -18,6 +18,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 import org.eclipse.emf.common.notify.Notifier;
 import org.eclipse.emf.ecore.EObject;
@@ -142,6 +143,6 @@ public final class InverseReferences {
     }
 
     private static Stream<EStructuralFeature.Setting> toStream(Iterable<EStructuralFeature.Setting> settings) {
-        return java.util.stream.StreamSupport.stream(settings.spliterator(), false);
+        return StreamSupport.stream(settings.spliterator(), false);
     }
 }

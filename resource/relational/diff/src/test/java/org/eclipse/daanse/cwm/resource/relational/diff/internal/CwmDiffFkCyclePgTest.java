@@ -37,6 +37,7 @@ import org.eclipse.daanse.cwm.resource.relational.ddl.internal.DdlGeneratorFacto
 import org.eclipse.daanse.sql.jdbc.api.DatabaseService;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
 import org.eclipse.daanse.sql.jdbc.impl.DatabaseServiceImpl;
+import org.eclipse.daanse.sql.model.schema.TableReference;
 import org.eclipse.daanse.sql.dialect.api.Dialect;
 import org.eclipse.daanse.sql.dialect.db.postgresql.PostgreSqlDialect;
 import org.eclipse.daanse.sql.dialect.db.postgresql.metadata.PostgreSqlMetadataProvider;
@@ -111,7 +112,7 @@ class CwmDiffFkCyclePgTest {
             MetaInfo after = DB_SERVICE.createMetaInfo(connection, new PostgreSqlMetadataProvider());
             assertThat(MigrationVerifier
                     .tableNames(after.structureInfo(), schemaName,
-                            org.eclipse.daanse.sql.model.schema.TableReference.TYPE_TABLE))
+                            TableReference.TYPE_TABLE))
                     .containsExactly("USERS")
                     .doesNotContain("ROLES");
         } finally {

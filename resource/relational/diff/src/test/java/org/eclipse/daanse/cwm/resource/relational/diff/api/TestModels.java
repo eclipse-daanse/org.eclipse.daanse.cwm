@@ -13,6 +13,7 @@
 package org.eclipse.daanse.cwm.resource.relational.diff.api;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.BooleanExpression;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
@@ -113,7 +114,7 @@ final class TestModels {
         return ops.stream().map(op -> op.getClass().getSimpleName()).toList();
     }
 
-    static int indexOf(List<ChangeOp> ops, java.util.function.Predicate<ChangeOp> which) {
+    static int indexOf(List<ChangeOp> ops, Predicate<ChangeOp> which) {
         for (int i = 0; i < ops.size(); i++) {
             if (which.test(ops.get(i))) {
                 return i;

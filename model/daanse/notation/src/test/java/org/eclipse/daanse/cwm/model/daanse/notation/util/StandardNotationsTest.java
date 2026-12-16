@@ -25,6 +25,7 @@ import java.util.Map;
 
 import org.eclipse.daanse.cwm.emf.standard.StandardSets;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.DataType;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
@@ -151,7 +152,7 @@ class StandardNotationsTest {
         Path file = dir.resolve("ferries.xmi");
         Resource model = new XMIResourceImpl(URI.createFileURI(file.toString()));
         writing.getResources().add(model);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class ferry = CoreFactory.eINSTANCE.createClass();
+        Class ferry = CoreFactory.eINSTANCE.createClass();
         ferry.setName("ferry");
         model.getContents().add(ferry);
         DataType withOffset = type(notations, StandardNotations.ISO_DATE_TIME_WITH_OFFSET);
@@ -170,7 +171,7 @@ class StandardNotationsTest {
         Resource again = new XMIResourceImpl(URI.createFileURI(file.toString()));
         reading.getResources().add(again);
         again.load(Map.of());
-        var features = ((org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class) again.getContents().get(0))
+        var features = ((Class) again.getContents().get(0))
                 .getFeature();
         Attribute departs = (Attribute) features.get(0);
         Attribute fare = (Attribute) features.get(1);

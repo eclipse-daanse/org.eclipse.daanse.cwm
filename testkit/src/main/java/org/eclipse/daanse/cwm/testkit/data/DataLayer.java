@@ -45,6 +45,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.record.RecordDef;
 import org.eclipse.daanse.cwm.model.cwm.resource.record.RecordFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.record.RecordFile;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLDataType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.testkit.DbTiming;
@@ -190,7 +191,7 @@ public final class DataLayer {
         if (!wanted || dialect == null) {
             return;
         }
-        java.util.Optional<String> sql = dialect.ddlGenerator().analyzeTable(table);
+        Optional<String> sql = dialect.ddlGenerator().analyzeTable(table);
         if (sql.isEmpty()) {
             return;
         }
@@ -428,7 +429,7 @@ public final class DataLayer {
     }
 
     private static JDBCType jdbcTypeOf(Column c) {
-        if (c.getType() instanceof org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLDataType sdt) {
+        if (c.getType() instanceof SQLDataType sdt) {
             long n = sdt.getTypeNumber();
             if (n != 0) {
                 try {

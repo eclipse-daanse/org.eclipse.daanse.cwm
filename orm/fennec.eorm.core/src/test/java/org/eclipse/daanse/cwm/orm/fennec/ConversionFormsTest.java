@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 
 import org.eclipse.daanse.cwm.emf.standalone.impl.EcoreIndex;
+import org.eclipse.daanse.cwm.model.daanse.mapping.relational.AccessType;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.CWMORMFactory;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.CallbackKind;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.CascadeKind;
@@ -55,6 +56,7 @@ import org.eclipse.daanse.cwm.model.daanse.mapping.relational.util.Listeners;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.util.ManyToManys;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.util.ManyToOnes;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.util.MapKeys;
+import org.eclipse.daanse.cwm.model.daanse.mapping.relational.util.MappedSuperclasses;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.util.OneToManys;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.util.OneToOnes;
 import org.eclipse.daanse.cwm.model.daanse.mapping.relational.util.Orderings;
@@ -88,7 +90,7 @@ class ConversionFormsTest {
         Fixture f = new Fixture();
         Entities.create(f.mappings, f.publisher, f.publisherTable);
         Entities.create(f.mappings, f.author, f.authorTable);
-        f.mappings.setAccess(org.eclipse.daanse.cwm.model.daanse.mapping.relational.AccessType.FIELD);
+        f.mappings.setAccess(AccessType.FIELD);
 
         var em = f.convert().eorm();
 
@@ -224,7 +226,7 @@ class ConversionFormsTest {
     @Test
     void mappedSuperclassAndEmbeddableReferenceTheirEClasses() {
         Fixture f = new Fixture();
-        var ms = org.eclipse.daanse.cwm.model.daanse.mapping.relational.util.MappedSuperclasses.create(f.mappings, f.item);
+        var ms = MappedSuperclasses.create(f.mappings, f.item);
         Ids.create(ms, f.itemId);
         Embeddable em = Embeddables.create(f.mappings, f.address);
         Basics.create(em, f.street, f.streetCol);

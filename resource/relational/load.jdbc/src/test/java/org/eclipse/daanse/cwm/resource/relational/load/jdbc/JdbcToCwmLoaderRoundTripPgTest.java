@@ -28,6 +28,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLIndex;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.Trigger;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.UniqueConstraint;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.View;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.ConditionTimingType;
@@ -56,6 +57,8 @@ import org.eclipse.daanse.sql.dialect.api.Dialect;
 import org.eclipse.daanse.sql.jdbc.api.DatabaseService;
 import org.eclipse.daanse.sql.jdbc.api.meta.MetaInfo;
 import org.eclipse.daanse.sql.jdbc.impl.DatabaseServiceImpl;
+import org.eclipse.daanse.sql.model.schema.SchemaReference;
+import org.eclipse.daanse.sql.model.schema.TableReference;
 import org.eclipse.daanse.sql.dialect.db.postgresql.metadata.PostgreSqlMetadataProvider;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -245,7 +248,7 @@ class JdbcToCwmLoaderRoundTripPgTest {
             // Trigger — the loader pulled it via the PG MetadataProvider, with
             // body sourced from pg_proc.prosrc.
             assertThat(customers.getTrigger()).extracting(t -> t.getName()).contains("trg_audit");
-            org.eclipse.daanse.cwm.model.cwm.resource.relational.Trigger loadedTrg = customers.getTrigger().stream()
+            Trigger loadedTrg = customers.getTrigger().stream()
                     .filter(t -> "trg_audit".equals(t.getName())).findFirst().orElseThrow();
             assertThat(loadedTrg.eContainer()).as("the schema owns the trigger").isSameAs(customers.getNamespace());
             assertThat(loadedTrg.getActionStatement()).isNotNull();
@@ -259,7 +262,7 @@ class JdbcToCwmLoaderRoundTripPgTest {
             // guard preserved as actionCondition.
             assertThat(customers.getTrigger().stream().map(t -> t.getName()).filter(n -> n.startsWith("trg_status")))
                     .containsExactlyInAnyOrder("trg_status_INSERT", "trg_status_UPDATE");
-            org.eclipse.daanse.cwm.model.cwm.resource.relational.Trigger statusInsert = customers.getTrigger().stream()
+            Trigger statusInsert = customers.getTrigger().stream()
                     .filter(t -> "trg_status_INSERT".equals(t.getName())).findFirst().orElseThrow();
             assertThat(statusInsert.getEventManipulation()).isEqualTo(EventManipulationType.INSERT);
             assertThat(statusInsert.getActionCondition()).isNotNull();
@@ -315,11 +318,11 @@ class JdbcToCwmLoaderRoundTripPgTest {
             MetaInfo reInfo = DB_SERVICE.createMetaInfo(connection, new PostgreSqlMetadataProvider());
             assertThat(reInfo.structureInfo().tables().stream().map(td -> td.table())
                     .filter(t -> reSchemaName.equals(
-                            t.schema().map(org.eclipse.daanse.sql.model.schema.SchemaReference::name).orElse(null)))
-                    .map(org.eclipse.daanse.sql.model.schema.TableReference::name)).contains("CUSTOMERS", "ORDERS");
+                            t.schema().map(SchemaReference::name).orElse(null)))
+                    .map(TableReference::name)).contains("CUSTOMERS", "ORDERS");
             assertThat(reInfo.structureInfo().checkConstraints().stream()
                     .filter(c -> "CUSTOMERS".equals(c.table().name()) && reSchemaName.equals(c.table().schema()
-                            .map(org.eclipse.daanse.sql.model.schema.SchemaReference::name).orElse(null)))
+                            .map(SchemaReference::name).orElse(null)))
                     .map(org.eclipse.daanse.sql.jdbc.api.schema.CheckConstraint::name))
                     .contains("CK_CUSTOMERS_EMAIL_LEN");
         } finally {

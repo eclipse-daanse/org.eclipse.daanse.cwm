@@ -18,7 +18,6 @@ import java.util.Locale;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.BusinessinformationFactory;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.Description;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.util.Descriptions;
-import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ProcedureExpression;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.TaggedValues;
@@ -313,7 +312,7 @@ class LiquibaseChangelogWriterTest {
     private static Column column(Table table, String name, SQLSimpleType type) {
         Column c = R.createColumn();
         c.setName(name);
-        c.setType((Classifier) type);
+        c.setType(type);
         c.setIsNullable(NullableType.COLUMN_NULLABLE);
         table.getFeature().add(c);
         return c;

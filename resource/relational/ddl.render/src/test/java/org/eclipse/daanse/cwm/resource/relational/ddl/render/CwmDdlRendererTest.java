@@ -16,7 +16,6 @@ import java.util.List;
 
 import org.eclipse.daanse.cwm.model.cwm.foundation.datatypes.DatatypesFactory;
 import org.eclipse.daanse.cwm.model.cwm.foundation.datatypes.QueryExpression;
-import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ProcedureExpression;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
@@ -161,7 +160,7 @@ class CwmDdlRendererTest {
     private static Column column(Table table, String name, SQLSimpleType type, boolean nullable) {
         Column c = R.createColumn();
         c.setName(name);
-        c.setType((Classifier) type);
+        c.setType(type);
         c.setIsNullable(nullable ? NullableType.COLUMN_NULLABLE : NullableType.COLUMN_NO_NULLS);
         table.getFeature().add(c);
         return c;

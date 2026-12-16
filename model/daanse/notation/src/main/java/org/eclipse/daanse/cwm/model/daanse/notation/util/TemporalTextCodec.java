@@ -32,6 +32,7 @@ import java.time.temporal.TemporalQueries;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.IllformedLocaleException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -962,7 +963,7 @@ final class TemporalTextCodec implements FormCodec {
     static Locale language(String tag) {
         try {
             return new Locale.Builder().setLanguageTag(tag).build();
-        } catch (java.util.IllformedLocaleException e) {
+        } catch (IllformedLocaleException e) {
             throw new IllegalArgumentException("'" + tag + "' is no BCP 47 language tag", e);
         }
     }

@@ -29,8 +29,10 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CorePackage;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Model;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
+import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.Alignment;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.LifecyclePackage;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.PeriodStarts;
+import org.eclipse.daanse.cwm.model.daanse.governance.obligations.util.Compliance;
 import org.eclipse.daanse.cwm.model.daanse.governance.obligations.util.DeletionClasses;
 import org.eclipse.daanse.cwm.model.daanse.governance.obligations.util.LegalSources;
 import org.eclipse.daanse.cwm.model.daanse.governance.obligations.util.Obligations;
@@ -165,7 +167,7 @@ class ObligationsModelTest {
         Package rules = rules(m);
         RetentionObligation books = Obligations.immutable(Obligations.retain(rules, "books-8y", "P8Y",
                 PeriodStarts.aligned(PeriodStarts.valueTime(),
-                        org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.Alignment.END_OF_YEAR, "Europe/Berlin"),
+                        Alignment.END_OF_YEAR, "Europe/Berlin"),
                 data(m)));
         LegalSources.cite(LegalSources.validity(LegalSources.provision(
                 LegalSources.create(rules, "ao-147", "https://www.gesetze-im-internet.de/ao_1977/__147.html",
@@ -186,7 +188,7 @@ class ObligationsModelTest {
         fresh.getResourceFactoryRegistry().getExtensionToFactoryMap().put("xmi", new XMIResourceFactoryImpl());
         Model loaded = (Model) fresh.getResource(uri, true).getContents().get(0);
         Package loadedData = (Package) loaded.getOwnedElement().get(0);
-        RetentionObligation found = org.eclipse.daanse.cwm.model.daanse.governance.obligations.util.Compliance
+        RetentionObligation found = Compliance
                 .retentions(loadedData).get(0);
         assertThat(found.getMinimum()).isEqualTo("P8Y");
         assertThat(found.isImmutable()).isTrue();

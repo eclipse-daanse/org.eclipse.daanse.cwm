@@ -51,6 +51,7 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.ShortIds;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.instance.DataSlot;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.instance.Extent;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.instance.InstanceFactory;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.instance.Object;
 import org.eclipse.daanse.cwm.model.cwm.resource.multidimensional.DimensionedObject;
 import org.eclipse.daanse.cwm.model.cwm.resource.multidimensional.MultidimensionalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.record.Field;
@@ -343,7 +344,7 @@ class SchedulesAcrossCwmTest {
         Extent november = InstanceFactory.eINSTANCE.createExtent();
         november.setName("readings-2026-11");
         plant.getOwnedElement().add(november);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.instance.Object reading = InstanceFactory.eINSTANCE.createObject();
+        Object reading = InstanceFactory.eINSTANCE.createObject();
         reading.setName("reading-1");
         reading.setClassifier(sensor);
         november.getOwnedElement().add(reading);

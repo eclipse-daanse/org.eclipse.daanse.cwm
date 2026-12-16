@@ -9,6 +9,7 @@
 **********************************************************************/
 package org.eclipse.daanse.cwm.resource.relational.liquibase.render;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -225,7 +226,7 @@ final class LiquibaseXml {
             return new String[] { "defaultValueBoolean", v.toLowerCase(Locale.ROOT) };
         }
         try {
-            new java.math.BigDecimal(v);
+            new BigDecimal(v);
             return new String[] { "defaultValueNumeric", v };
         } catch (NumberFormatException notNumeric) {
             // fall through

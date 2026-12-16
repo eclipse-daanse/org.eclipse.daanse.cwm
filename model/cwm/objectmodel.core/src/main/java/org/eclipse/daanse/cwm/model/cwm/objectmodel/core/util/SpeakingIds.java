@@ -11,6 +11,7 @@ package org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util;
 
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -88,7 +89,7 @@ public final class SpeakingIds {
         }
         String feature = object.eContainingFeature().getName();
         Object value = container.eGet(object.eContainingFeature());
-        if (value instanceof java.util.List<?> list && list.size() > 1) {
+        if (value instanceof List<?> list && list.size() > 1) {
             return feature + (list.indexOf(object) + 1);
         }
         return feature;

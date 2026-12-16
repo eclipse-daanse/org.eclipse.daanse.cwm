@@ -16,10 +16,12 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Optional;
 
+import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.AggregateFunction;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.Alignment;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.DataScope;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.EventTime;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.FeatureTime;
+import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.LifecycleFactory;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.RetentionSchedule;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.PeriodStarts;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.Retention;
@@ -97,7 +99,7 @@ class ComplianceTest {
         Stages.delete(schedule, "delete", "P10Y");
         assertThat(Compliance.check(lab.invoice, STARTS, ISSUED).violations()).extracting(Violation::rule)
                 .containsExactly("O5");
-        schedule.getStage().add(0, org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.LifecycleFactory.eINSTANCE
+        schedule.getStage().add(0, LifecycleFactory.eINSTANCE
                 .createRestrict());
         schedule.getStage().get(0).setName("restrict");
         schedule.getStage().get(0).setAfter("P3Y");
@@ -113,7 +115,7 @@ class ComplianceTest {
                 endOfYear(), lab.invoice));
         RetentionSchedule values = RetentionSchedules.create(lab.governance, "amount-values", endOfYear(), lab.amount);
         Stages.aggregate(values, "monthly", "P1Y", "P1M",
-                org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.AggregateFunction.SUM, null);
+                AggregateFunction.SUM, null);
         assertThat(Compliance.check(lab.amount, STARTS, ISSUED).violations()).isEmpty();
         Obligations.immutable(books);
         assertThat(Compliance.check(lab.amount, STARTS, ISSUED).violations()).extracting(Violation::rule)

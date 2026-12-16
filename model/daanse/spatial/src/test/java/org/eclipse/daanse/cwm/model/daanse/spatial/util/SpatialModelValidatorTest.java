@@ -12,11 +12,14 @@ package org.eclipse.daanse.cwm.model.daanse.spatial.util;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Locale;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Multiplicity;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.MultiplicityRange;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.SQLSimpleType;
@@ -554,7 +557,7 @@ class SpatialModelValidatorTest {
     void sp3_aPropertyOfTheTypeGeometryIsHeldNative() {
         Table border = land.table("border");
         Column text = Land.column(border, "wkt", land.varchar);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class borders = CoreFactory.eINSTANCE.createClass();
+        Class borders = CoreFactory.eINSTANCE.createClass();
         borders.setName("borders");
         land.geodata.getOwnedElement().add(borders);
         Attribute line = CoreFactory.eINSTANCE.createAttribute();
@@ -781,7 +784,7 @@ class SpatialModelValidatorTest {
         twice.setName("quadkey");
         twice.setMinResolution(1);
         twice.setMaxResolution(23);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package more = CoreFactory.eINSTANCE.createPackage();
+        Package more = CoreFactory.eINSTANCE.createPackage();
         more.setName("more");
         land.model.getOwnedElement().add(more);
         more.getOwnedElement().add(twice);
@@ -1076,7 +1079,7 @@ class SpatialModelValidatorTest {
         PartsHolding box = SpatialElements.parts(boxes);
         for (Ordinate role : List.of(Ordinate.MIN_EAST, Ordinate.MIN_NORTH, Ordinate.MAX_EAST, Ordinate.MAX_NORTH,
                 Ordinate.MIN_HEIGHT, Ordinate.MAX_HEIGHT)) {
-            SpatialElements.part(box, role, Land.column(mast, role.getName().toLowerCase(java.util.Locale.ROOT),
+            SpatialElements.part(box, role, Land.column(mast, role.getName().toLowerCase(Locale.ROOT),
                     land.decimal));
         }
         assertThat(rules()).as("a point and an envelope with a height").doesNotContain("SP46");

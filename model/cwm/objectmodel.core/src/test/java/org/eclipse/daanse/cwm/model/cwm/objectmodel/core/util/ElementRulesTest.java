@@ -18,6 +18,7 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CorePackage;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Model;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Stereotype;
 import org.junit.jupiter.api.Test;
 
@@ -69,7 +70,7 @@ class ElementRulesTest {
 
         assertThat(ElementRules.kindExactly(CorePackage.Literals.PACKAGE).test(model.sales)).isTrue();
         assertThat(ElementRules.kindExactly(CorePackage.Literals.PACKAGE).test(nested)).isFalse();
-        assertThat(ElementRules.kindExactly(org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package.class)
+        assertThat(ElementRules.kindExactly(Package.class)
                 .test(nested)).isFalse();
         assertThat(ElementRules.kindExactly("Model").test(nested)).isTrue();
         assertThat(ElementRules.kind("Package").test(nested)).isTrue();

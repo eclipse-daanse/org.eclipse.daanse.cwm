@@ -13,6 +13,7 @@ import java.util.Objects;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.StructuralFeature;
 import org.eclipse.daanse.cwm.model.daanse.governance.lifecycle.util.Periods;
+import org.eclipse.emf.common.util.Enumerator;
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.AttributeRole;
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.Consistency;
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.DateShift;
@@ -164,7 +165,7 @@ public final class Treatments {
         };
     }
 
-    private static String literal(org.eclipse.emf.common.util.Enumerator e) {
+    private static String literal(Enumerator e) {
         return e == null ? "?" : e.getLiteral();
     }
 }

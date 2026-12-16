@@ -21,6 +21,7 @@ import java.util.Map;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.Parameter;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.behavioral.ParameterDirectionKind;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.QueryColumnSet;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalPackage;
@@ -113,7 +114,7 @@ class QueryColumnSetsTest {
         schema.getOwnedElement().add(varcharType);
         schema.getOwnedElement().add(dateType);
 
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package lib = CoreFactory.eINSTANCE.createPackage();
+        Package lib = CoreFactory.eINSTANCE.createPackage();
         lib.setName("often used queries");
         schema.getOwnedElement().add(lib);
 

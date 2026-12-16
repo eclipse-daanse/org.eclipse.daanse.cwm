@@ -185,7 +185,7 @@ class SemanticTypeModelTest {
                     .as("the number of the external type").isEqualTo(4L);
             Class portRead = (Class) loaded.getOwnedElement().stream().filter(Class.class::isInstance).findFirst()
                     .orElseThrow();
-            assertThat(Typings.typeOf((Attribute) portRead.getFeature().get(0)))
+            assertThat(Typings.typeOf(portRead.getFeature().get(0)))
                     .as("the type of the column read back, indexed " + indexed).contains(townRead);
             assertThat(SemanticTypes.isA(townRead, placeRead)).as("broader read back").isTrue();
         }

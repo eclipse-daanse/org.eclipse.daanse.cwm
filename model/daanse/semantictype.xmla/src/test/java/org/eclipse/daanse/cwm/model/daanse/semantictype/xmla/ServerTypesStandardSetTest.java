@@ -19,6 +19,7 @@ import java.util.Map;
 
 import org.eclipse.daanse.cwm.emf.standard.StandardSets;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Model;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
@@ -129,7 +130,7 @@ class ServerTypesStandardSetTest {
         writing.getResources().add(model);
         Model harbours = Models.create("harbours");
         model.getContents().add(harbours);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class port = CoreFactory.eINSTANCE.createClass();
+        Class port = CoreFactory.eINSTANCE.createClass();
         port.setName("port");
         harbours.getOwnedElement().add(port);
         Attribute town = CoreFactory.eINSTANCE.createAttribute();

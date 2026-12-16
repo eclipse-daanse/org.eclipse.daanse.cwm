@@ -42,6 +42,10 @@ import org.eclipse.daanse.cwm.model.daanse.spatial.SpatialWeight;
 import org.eclipse.daanse.cwm.model.daanse.spatial.TieBreak;
 import org.eclipse.daanse.cwm.model.daanse.spatial.UnmatchedPolicy;
 import org.eclipse.daanse.cwm.model.daanse.spatial.WholeHolding;
+import org.eclipse.emf.ecore.resource.Resource;
+import org.eclipse.emf.ecore.resource.impl.ResourceImpl;
+
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 
 /** The create helpers hang each element on its owner and the finders find it from an attribute or a feature. */
@@ -87,8 +91,8 @@ class SpatialElementsTest {
         ListHolding list = SpatialElements.list(stops, position, ",", Ordinate.NORTH, Ordinate.EAST);
         assertThat(stops.getHolding()).containsExactly(whole, parts, list);
         assertThat(parts.getPart()).extracting(CoordinatePart::getRole, CoordinatePart::getAttribute)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(Ordinate.EAST, lon),
-                        org.assertj.core.groups.Tuple.tuple(Ordinate.NORTH, lat));
+                .containsExactly(Tuple.tuple(Ordinate.EAST, lon),
+                        Tuple.tuple(Ordinate.NORTH, lat));
         assertThat(list.getOrdinate()).containsExactly(Ordinate.NORTH, Ordinate.EAST);
         assertThat(list.getSeparator()).isEqualTo(",");
         assertThat(SpatialElements.attributes(whole)).containsExactly(shape);
@@ -214,7 +218,7 @@ class SpatialElementsTest {
 
     @Test
     void aFeatureIsFoundAlsoThroughAnIndex() {
-        org.eclipse.emf.ecore.resource.Resource resource = new org.eclipse.emf.ecore.resource.impl.ResourceImpl();
+        Resource resource = new ResourceImpl();
         resource.getContents().add(land.model);
         InverseReferences.install(resource);
         assertThat(SpatialElements.features(land.stationPosition)).containsExactly(land.stations);
@@ -289,9 +293,9 @@ class SpatialElementsTest {
         GridSystem quadkey = land.quadkey();
         assertThat(List.of(geohash, h3, quadkey)).extracting(GridSystem::getName, GridSystem::getMinResolution,
                 GridSystem::getMaxResolution, GridSystem::isNested).containsExactly(
-                        org.assertj.core.groups.Tuple.tuple("geohash", 1L, 12L, true),
-                        org.assertj.core.groups.Tuple.tuple("h3", 0L, 15L, false),
-                        org.assertj.core.groups.Tuple.tuple("quadkey", 1L, 23L, true));
+                        Tuple.tuple("geohash", 1L, 12L, true),
+                        Tuple.tuple("h3", 0L, 15L, false),
+                        Tuple.tuple("quadkey", 1L, 23L, true));
         assertThat(geohash.getNamespace()).isSameAs(land.geodata);
         assertThat(SpatialElements.geohash(land.geo)).as("found again from another package of the model")
                 .isSameAs(geohash);

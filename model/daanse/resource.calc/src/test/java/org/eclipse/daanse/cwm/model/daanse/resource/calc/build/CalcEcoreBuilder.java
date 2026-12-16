@@ -419,7 +419,7 @@ public final class CalcEcoreBuilder {
         doc(tableSection, "A column-shaped region: like-kinded rows below a header row. This is the structure a "
                 + "CSV file has as well, and the most frequent case. The columns are the inherited, "
                 + "ordered features.");
-        tableSection.getESuperTypes().add((EClass) section);
+        tableSection.getESuperTypes().add(section);
         f = attr(tableSection, "orientation", orientation, 1, 1);
         doc(f, "Whether the attributes sit in the columns or in the rows.");
         f = attr(tableSection, "containsHeader", cwm(CORE, "Boolean"), 1, 1);
@@ -441,7 +441,7 @@ public final class CalcEcoreBuilder {
                 + "between them. The structure cannot be read column-wise, because a column here is not "
                 + "an attribute but a value of one. In ODF the two label regions are declared as "
                 + "table:label-range.");
-        matrixSection.getESuperTypes().add((EClass) section);
+        matrixSection.getESuperTypes().add(section);
         f = ref(matrixSection, "rowLabelRange", cellRange, 0, 1);
         ((EReference) f).setContainment(true);
         doc(f, "The region holding the row labels.");
@@ -460,7 +460,7 @@ public final class CalcEcoreBuilder {
                 + "table:data-pilot-table in ODF, a PivotTable in SpreadsheetML. Its content is derived "
                 + "and is rewritten on refresh; whoever reads it as a source reads a result and not base "
                 + "data.");
-        pivotSection.getESuperTypes().add((EClass) section);
+        pivotSection.getESuperTypes().add(section);
         f = ref(pivotSection, "sourceRange", cellRange, 0, 1);
         ((EReference) f).setContainment(true);
         doc(f, "The region aggregated from, where the source lies in the same file.");

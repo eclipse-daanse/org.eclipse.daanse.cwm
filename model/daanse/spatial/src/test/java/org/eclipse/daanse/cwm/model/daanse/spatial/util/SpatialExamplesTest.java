@@ -20,9 +20,12 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Classifier;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Model;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Namespace;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey;
@@ -562,7 +565,7 @@ class SpatialExamplesTest {
     void aPropertyOfTheTypeGeometry() {
         GeometryFeature stations = stations();
         Package logical = owned(model, "logical", CoreFactory.eINSTANCE.createPackage());
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Class weatherStation = owned(logical, "WeatherStation",
+        Class weatherStation = owned(logical, "WeatherStation",
                 CoreFactory.eINSTANCE.createClass());
         Attribute location = CoreFactory.eINSTANCE.createAttribute();
         location.setName("location");
@@ -652,8 +655,8 @@ class SpatialExamplesTest {
         return owned(geo, name, type);
     }
 
-    private static <T extends org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement> T owned(
-            org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Namespace owner, String name, T element) {
+    private static <T extends ModelElement> T owned(
+            Namespace owner, String name, T element) {
         element.setName(name);
         if (owner != null) {
             owner.getOwnedElement().add(element);

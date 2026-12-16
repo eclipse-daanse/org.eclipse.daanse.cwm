@@ -11,6 +11,7 @@ package org.eclipse.daanse.cwm.orm.fennec;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -111,7 +112,7 @@ public final class EormGenerator {
                 written.add(file);
             }
             if (copy) {
-                java.nio.file.Files.createDirectories(target);
+                Files.createDirectories(target);
                 Map<String, Object> options = new HashMap<>();
                 options.put(XMLResource.OPTION_ENCODING, "UTF-8");
                 options.put(XMLResource.OPTION_LINE_WIDTH, 120);

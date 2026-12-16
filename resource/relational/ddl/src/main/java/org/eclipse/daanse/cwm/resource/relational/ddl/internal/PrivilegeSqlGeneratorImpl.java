@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
@@ -35,10 +36,13 @@ import org.eclipse.daanse.cwm.resource.relational.ddl.api.CwmSchemaMapper;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.DdlSettings;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.DdlStatement;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.PrivilegeSqlGenerator;
+import org.eclipse.daanse.cwm.resource.relational.ddl.api.PrivilegeSqlGeneratorFactory;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.Unwritable;
 import org.eclipse.daanse.cwm.resource.relational.ddl.api.Unwritables;
 import org.eclipse.daanse.sql.dialect.api.Dialect;
 import org.osgi.service.component.annotations.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Default {@link PrivilegeSqlGenerator}: maps the CWM {@code privilege} model
@@ -63,7 +67,7 @@ import org.osgi.service.component.annotations.Component;
  */
 public final class PrivilegeSqlGeneratorImpl implements PrivilegeSqlGenerator {
 
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(PrivilegeSqlGeneratorImpl.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(PrivilegeSqlGeneratorImpl.class);
 
     private final Dialect dialect;
     private final DdlSettings settings;
@@ -83,9 +87,9 @@ public final class PrivilegeSqlGeneratorImpl implements PrivilegeSqlGenerator {
     }
 
     /** Default {@code PrivilegeSqlGeneratorFactory}. */
-    @Component(service = org.eclipse.daanse.cwm.resource.relational.ddl.api.PrivilegeSqlGeneratorFactory.class)
+    @Component(service = PrivilegeSqlGeneratorFactory.class)
     public static final class Factory
-            implements org.eclipse.daanse.cwm.resource.relational.ddl.api.PrivilegeSqlGeneratorFactory {
+            implements PrivilegeSqlGeneratorFactory {
 
         @Override
         public PrivilegeSqlGenerator create(Dialect dialect) {
@@ -257,7 +261,7 @@ public final class PrivilegeSqlGeneratorImpl implements PrivilegeSqlGenerator {
         Namespace owner = procedure.getNamespace();
         boolean overloaded = owner != null && owner.getOwnedElement().stream()
                 .anyMatch(e -> e != procedure && e instanceof Procedure other
-                        && java.util.Objects.equals(other.getName(), procedure.getName()));
+                        && Objects.equals(other.getName(), procedure.getName()));
         if (!overloaded) {
             return statement;
         }

@@ -33,6 +33,7 @@ import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EReference;
 import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.EcorePackage;
+import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.ecore.util.Diagnostician;
@@ -167,7 +168,7 @@ class SensinactMappingModelTest {
     private static String xmi(EObject root, String file) throws IOException {
         ResourceSet rs = new ResourceSetImpl();
         rs.getResourceFactoryRegistry().getExtensionToFactoryMap().put("*", new XMIResourceFactoryImpl());
-        org.eclipse.emf.ecore.resource.Resource r = rs.createResource(URI.createURI(file));
+        Resource r = rs.createResource(URI.createURI(file));
         r.getContents().add(root);
         ShortIds.assign(r);
         ByteArrayOutputStream out = new ByteArrayOutputStream();

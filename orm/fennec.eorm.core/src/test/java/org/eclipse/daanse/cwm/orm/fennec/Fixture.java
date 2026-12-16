@@ -9,6 +9,7 @@
  **********************************************************************/
 package org.eclipse.daanse.cwm.orm.fennec;
 
+import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -34,6 +35,7 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.Generalization
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.relationships.RelationshipsFactory;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.ColumnSet;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.ForeignKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Procedure;
@@ -249,7 +251,7 @@ final class Fixture {
     static Path ecoreDir() {
         try {
             return Path.of(Fixture.class.getResource("/ecore").toURI());
-        } catch (java.net.URISyntaxException e) {
+        } catch (URISyntaxException e) {
             throw new IllegalStateException(e);
         }
     }
@@ -360,7 +362,7 @@ final class Fixture {
         return schema;
     }
 
-    private static Column column(org.eclipse.daanse.cwm.model.cwm.resource.relational.ColumnSet table, String name,
+    private static Column column(ColumnSet table, String name,
             SQLSimpleType type, boolean nullable) {
         Column c = SQL.createColumn();
         c.setName(name);

@@ -81,6 +81,8 @@ import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.ecore.xmi.XMLResource;
 import org.eclipse.emf.ecore.xmi.impl.XMIResourceFactoryImpl;
+
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -170,7 +172,7 @@ class DeidentificationAcrossCwmTest {
 
         consent.setAnonymizationSatisfies(false);
         assertThat(Compliance.check(records, STARTS, NOW).violations()).extracting(Violation::rule, Violation::message)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("O4", "stage anonymize does not delete the "
+                .containsExactly(Tuple.tuple("O4", "stage anonymize does not delete the "
                         + "data, and records-10y is not satisfied by making it anonymous"));
         assertThat(LifecycleModelValidator.check(hospital)).isEmpty();
     }
@@ -269,8 +271,8 @@ class DeidentificationAcrossCwmTest {
     void d8_aControlOnASchemaThatSaysNothing() {
         DisclosureControls.create(governance, "study-cells", DisclosureMethod.SUPPRESSION, study);
         assertThat(DeidentificationModelValidator.check(hospital)).extracting(Finding::severity, Finding::rule)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(Severity.WARNING, "D8"),
-                        org.assertj.core.groups.Tuple.tuple(Severity.ERROR, "D8"));
+                .containsExactly(Tuple.tuple(Severity.WARNING, "D8"),
+                        Tuple.tuple(Severity.ERROR, "D8"));
     }
 
     @Test

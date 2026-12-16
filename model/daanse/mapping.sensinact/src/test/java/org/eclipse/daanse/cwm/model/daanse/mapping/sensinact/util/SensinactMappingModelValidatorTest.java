@@ -15,7 +15,6 @@ import java.util.List;
 
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ResourceMapping;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ServiceMapping;
-import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.ValueSource;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.examples.Examples;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.util.SensinactMappingModelValidator.Finding;
 import org.eclipse.daanse.cwm.model.daanse.mapping.sensinact.util.SensinactMappingModelValidator.Severity;

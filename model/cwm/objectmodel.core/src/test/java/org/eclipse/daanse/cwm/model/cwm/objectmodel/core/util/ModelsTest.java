@@ -39,7 +39,7 @@ class ModelsTest {
     @Test
     void create_requiresParentAndName() {
         assertThatNullPointerException().isThrownBy(() -> Models.create(null, "x"));
-        assertThatNullPointerException().isThrownBy(() -> Models.create((String) null));
+        assertThatNullPointerException().isThrownBy(() -> Models.create(null));
     }
 
     @Test

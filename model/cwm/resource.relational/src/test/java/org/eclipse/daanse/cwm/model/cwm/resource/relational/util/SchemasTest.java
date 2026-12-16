@@ -12,6 +12,7 @@ package org.eclipse.daanse.cwm.model.cwm.resource.relational.util;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.QueryColumnSet;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalFactory;
@@ -51,10 +52,10 @@ class SchemasTest {
         direct.setName("DIRECT");
         sch.getOwnedElement().add(direct);
 
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package outer = CoreFactory.eINSTANCE.createPackage();
+        Package outer = CoreFactory.eINSTANCE.createPackage();
         outer.setName("often used queries");
         sch.getOwnedElement().add(outer);
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package inner = CoreFactory.eINSTANCE.createPackage();
+        Package inner = CoreFactory.eINSTANCE.createPackage();
         inner.setName("monthly");
         outer.getOwnedElement().add(inner);
         QueryColumnSet nested = RF.createQueryColumnSet();

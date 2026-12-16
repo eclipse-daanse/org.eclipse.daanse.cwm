@@ -15,8 +15,8 @@ import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.Businessi
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.Description;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Attribute;
-import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.CoreFactory;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Subsystem;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.DataType;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.InverseReferences;
@@ -26,6 +26,10 @@ import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.emf.ecore.resource.impl.ResourceImpl;
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
+
+import org.junit.jupiter.api.Assertions;
+
+import java.util.Locale;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -162,7 +166,7 @@ class DescriptionsTest {
 
     @Test
     void ownedAndOrphans_useContainmentNotReferences() {
-        org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Package pkg =
+        Package pkg =
                 managed(CoreFactory.eINSTANCE.createPackage());
         DataType t = table("EMP");
 
@@ -229,7 +233,7 @@ class DescriptionsTest {
     void describe_failsLoudlyOnDetachedNonNamespace() {
         Attribute detached = CF.createAttribute();
         detached.setName("COL");
-        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+        Assertions.assertThrows(IllegalStateException.class,
                 () -> Descriptions.describe(detached, TYPE, "en", "text"));
     }
 
@@ -251,9 +255,9 @@ class DescriptionsTest {
         Descriptions.describe(t, TYPE, "de-DE", "Deutsch");
         Descriptions.describe(t, TYPE, null, "Neutral");
 
-        assertThat(Descriptions.localizedBody(t, TYPE, java.util.Locale.GERMANY)).contains("Deutsch");
+        assertThat(Descriptions.localizedBody(t, TYPE, Locale.GERMANY)).contains("Deutsch");
         // de has no exact entry: the chain falls through to the neutral text
-        assertThat(Descriptions.localizedBody(t, TYPE, java.util.Locale.GERMAN)).contains("Neutral");
+        assertThat(Descriptions.localizedBody(t, TYPE, Locale.GERMAN)).contains("Neutral");
         assertThat(Descriptions.localizedBody(t, TYPE, null)).contains("Neutral");
         assertThat(Descriptions.localizedBody(t, "other", null)).isEmpty();
     }
@@ -266,7 +270,7 @@ class DescriptionsTest {
 
         // no chain entry matches and no neutral text exists: the
         // lexicographically smallest tag wins, deterministically
-        assertThat(Descriptions.localizedBody(t, TYPE, java.util.Locale.ITALIAN)).contains("English");
+        assertThat(Descriptions.localizedBody(t, TYPE, Locale.ITALIAN)).contains("English");
     }
 
     @Test
@@ -277,7 +281,7 @@ class DescriptionsTest {
         t.setName("EMP");
         Descriptions.describe(t, TYPE, "en", "Text");
 
-        assertThat(Descriptions.localizedBody(t, TYPE, java.util.Locale.ENGLISH)).contains("Text");
+        assertThat(Descriptions.localizedBody(t, TYPE, Locale.ENGLISH)).contains("Text");
     }
 
     @Test

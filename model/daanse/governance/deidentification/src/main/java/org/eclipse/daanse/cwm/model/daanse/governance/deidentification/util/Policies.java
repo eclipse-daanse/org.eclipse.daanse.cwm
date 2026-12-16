@@ -25,7 +25,6 @@ import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Expressions;
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.DeidentificationFactory;
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.DeidentificationPolicy;
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.Outcome;
-import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.PrivacyModel;
 import org.eclipse.daanse.cwm.model.daanse.governance.deidentification.Treatment;
 
 /**

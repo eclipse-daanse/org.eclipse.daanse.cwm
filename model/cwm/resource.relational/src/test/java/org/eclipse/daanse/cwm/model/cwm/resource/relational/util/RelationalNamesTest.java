@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Map;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Namespace;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Catalog;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.CheckConstraint;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Column;
@@ -131,7 +132,7 @@ class RelationalNamesTest {
         return element;
     }
 
-    private static CheckConstraint check(org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Namespace owner) {
+    private static CheckConstraint check(Namespace owner) {
         CheckConstraint check = RF.createCheckConstraint();
         owner.getOwnedElement().add(check);
         return check;

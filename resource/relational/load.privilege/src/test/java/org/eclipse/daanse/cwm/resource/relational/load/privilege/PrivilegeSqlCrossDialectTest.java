@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.Connection;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -142,7 +143,7 @@ class PrivilegeSqlCrossDialectTest {
             membership.setRole(parent);
             membership.setGrantable(Boolean.TRUE); // MSSQL/H2 ignorieren das dialektbedingt
             reader.getOwnedElement().add(membership);
-            java.util.List<Privilege> privileges = new java.util.ArrayList<>(List.of(select, membership));
+            List<Privilege> privileges = new ArrayList<>(List.of(select, membership));
             if (db.columnGrants) {
                 Column email = customers.getFeature().stream()
                         .filter(Column.class::isInstance).map(Column.class::cast)

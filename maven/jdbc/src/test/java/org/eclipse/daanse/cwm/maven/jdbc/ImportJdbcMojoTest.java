@@ -30,6 +30,8 @@ import org.apache.maven.plugin.logging.SystemStreamLog;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.settings.Server;
 import org.apache.maven.settings.Settings;
+import org.h2.Driver;
+
 import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.artifact.DefaultArtifact;
@@ -260,7 +262,7 @@ class ImportJdbcMojoTest {
     @Test
     void driversGivenAsCoordinatesAreResolvedByMaven(@TempDir Path out) throws Exception {
         List<String> requested = new ArrayList<>();
-        Path h2 = Path.of(org.h2.Driver.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        Path h2 = Path.of(Driver.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         ImportJdbcMojo mojo = mojo(out);
         set(mojo, "user", "sa");
         set(mojo, "password", "");

@@ -22,6 +22,7 @@ import org.eclipse.emf.ecore.ENamedElement;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EReference;
 import org.eclipse.emf.ecore.EStructuralFeature;
+import org.eclipse.emf.ecore.EcorePackage;
 import org.eclipse.emf.ecore.InternalEObject;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.emf.ecore.util.InternalEList;
@@ -249,7 +250,7 @@ final class Normalizer {
     }
 
     private static String type(ResourceMapping r) {
-        EClassifier t = (EClassifier) r.eGet(org.eclipse.emf.ecore.EcorePackage.Literals.ETYPED_ELEMENT__ETYPE, false);
+        EClassifier t = (EClassifier) r.eGet(EcorePackage.Literals.ETYPED_ELEMENT__ETYPE, false);
         return t == null ? "-" : simpleName(t);
     }
 

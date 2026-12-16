@@ -24,6 +24,7 @@ import org.eclipse.emf.ecore.EAnnotation;
 import org.eclipse.emf.ecore.EAttribute;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EDataType;
+import org.eclipse.emf.ecore.EModelElement;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EOperation;
 import org.eclipse.emf.ecore.EPackage;
@@ -217,7 +218,7 @@ class FindingsTest {
         return town;
     }
 
-    private static void annotate(org.eclipse.emf.ecore.EModelElement element, String source, String key,
+    private static void annotate(EModelElement element, String source, String key,
             String value) {
         EAnnotation annotation = element.getEAnnotation(source);
         if (annotation == null) {
