@@ -1,0 +1,15 @@
+#*******************************************************************************
+# Copyright (c) 2026 Contributors to the Eclipse Foundation.
+#
+# This program and the accompanying materials are made
+# available under the terms of the Eclipse Public License 2.0
+# which is available at https://www.eclipse.org/legal/epl-2.0/
+#
+# SPDX-License-Identifier: EPL-2.0
+#*******************************************************************************
+# The classic Eclipse OCL serves the model's validator only, as the delegate of its invariants, and it needs the
+# Eclipse runtime (org.eclipse.core.runtime on Equinox): a bundle that only reads or writes the model resolves
+# without it, under any framework.
+Import-Package: org.eclipse.daanse.cwm.emf.standalone.api*;resolution:=optional,\
+    org.eclipse.ocl*;resolution:=optional,\
+    *
