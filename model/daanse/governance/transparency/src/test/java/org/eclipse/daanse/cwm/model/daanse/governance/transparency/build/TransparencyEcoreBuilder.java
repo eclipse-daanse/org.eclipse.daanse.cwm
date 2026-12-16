@@ -367,17 +367,6 @@ public final class TransparencyEcoreBuilder {
         delegates(p);
     }
 
-    /** A subpackage of {@code parent} with its own namespace and delegates. */
-    private EPackage subpackage(EPackage parent, String name, String nsUri, String nsPrefix) {
-        EPackage sub = ef.createEPackage();
-        sub.setName(name);
-        sub.setNsURI(nsUri);
-        sub.setNsPrefix(nsPrefix);
-        delegates(sub);
-        parent.getESubpackages().add(sub);
-        return sub;
-    }
-
     /** The OCL delegates and hidden opposites every package of the Daanse models declares. */
     private void delegates(EPackage p) {
         EAnnotation delegates = ef.createEAnnotation();
@@ -410,35 +399,6 @@ public final class TransparencyEcoreBuilder {
             a.getDetails().put("caption.en", en);
         }
         return el;
-    }
-
-    /** Further details under {@code source}, given as key and value in turn. */
-    private void annotate(EModelElement el, String source, String... keysAndValues) {
-        EAnnotation a = ef.createEAnnotation();
-        a.setSource(source);
-        for (int i = 0; i < keysAndValues.length; i += 2) {
-            a.getDetails().put(keysAndValues[i], keysAndValues[i + 1]);
-        }
-        el.getEAnnotations().add(a);
-    }
-
-    /** Adds an OCL invariant: Ecore constraints list plus the OCL expression of the same name. */
-    private void constrain(EClass c, String name, String ocl) {
-        EAnnotation constraints = c.getEAnnotation(ECORE);
-        if (constraints == null) {
-            constraints = ef.createEAnnotation();
-            constraints.setSource(ECORE);
-            c.getEAnnotations().add(0, constraints);
-        }
-        String names = constraints.getDetails().get("constraints");
-        constraints.getDetails().put("constraints", names == null ? name : names + " " + name);
-        EAnnotation expressions = c.getEAnnotation(ECORE_OCL);
-        if (expressions == null) {
-            expressions = ef.createEAnnotation();
-            expressions.setSource(ECORE_OCL);
-            c.getEAnnotations().add(1, expressions);
-        }
-        expressions.getDetails().put(name, ocl);
     }
 
     /** {@code Property.oppositeRoleName} pair (convention for hidden association ends). */
