@@ -99,7 +99,6 @@ public final class CriticalityEcoreBuilder {
      */
     public static void generate(File moduleDir, File outFile) throws IOException {
         File cwmDir = new File(moduleDir, "../../../cwm").getCanonicalFile();
-        File governanceDir = new File(moduleDir, "..").getCanonicalFile();
         ResourceSet rs = newResourceSet();
         EPackage core = loadPackage(rs, ecoreUri(cwmDir, "objectmodel.core/model/core.ecore"));
         EPackage warehouseoperation = loadPackage(rs,
@@ -536,17 +535,6 @@ public final class CriticalityEcoreBuilder {
         genModel.getDetails().put("literalsInterface", "true");
         genModel.getDetails().put("loadInitialization", "false");
         delegates(p);
-    }
-
-    /** A subpackage of {@code parent} with its own namespace and delegates. */
-    private EPackage subpackage(EPackage parent, String name, String nsUri, String nsPrefix) {
-        EPackage sub = ef.createEPackage();
-        sub.setName(name);
-        sub.setNsURI(nsUri);
-        sub.setNsPrefix(nsPrefix);
-        delegates(sub);
-        parent.getESubpackages().add(sub);
-        return sub;
     }
 
     /** The OCL delegates and hidden opposites every package of the Daanse models declares. */

@@ -883,16 +883,6 @@ public final class GdprEcoreBuilder {
         return el;
     }
 
-    /** Further details under {@code source}, given as key and value in turn. */
-    private void annotate(EModelElement el, String source, String... keysAndValues) {
-        EAnnotation a = ef.createEAnnotation();
-        a.setSource(source);
-        for (int i = 0; i < keysAndValues.length; i += 2) {
-            a.getDetails().put(keysAndValues[i], keysAndValues[i + 1]);
-        }
-        el.getEAnnotations().add(a);
-    }
-
     /** Adds an OCL invariant: Ecore constraints list plus the OCL expression of the same name. */
     private void constrain(EClass c, String name, String ocl) {
         EAnnotation constraints = c.getEAnnotation(ECORE);
