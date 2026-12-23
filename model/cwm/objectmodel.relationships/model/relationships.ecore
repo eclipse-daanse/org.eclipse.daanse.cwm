@@ -74,7 +74,7 @@
         <details key="documentation" value="CWM 1.1 §4.3.4 additional operation: all AssociationEnds of this Association. Spec text reads &quot;self.feature.oclIsKindOf(AssociationEnd)&quot;, which yields a collection of Booleans rather than of AssociationEnds — an erratum that would render C-5-2, C-5-3, C-5-4 and C-5-9 meaningless. Implemented with the intended -&gt;select(...)." />
       </eAnnotations>
       <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL">
-        <details key="body" value="self.feature-&gt;select(f | f.oclIsKindOf(AssociationEnd))-&gt;asSet()" />
+        <details key="body" value="self.feature-&gt;select(f | f.oclIsKindOf(AssociationEnd))-&gt;collect(f | f.oclAsType(AssociationEnd))-&gt;asSet()" />
       </eAnnotations>
     </eOperations>
   </eClassifiers>
