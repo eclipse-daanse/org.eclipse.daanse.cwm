@@ -29,6 +29,9 @@ import org.eclipse.daanse.cwm.resource.relational.load.jdbc.api.CatalogPartLoade
  * memberships as {@code RolePrivilege}, each on the elements of the catalog.
  * Rows outside the common core (dialect actions, DENY, schema privileges,
  * self-memberships) and rows whose target the catalog lacks are skipped.
+ * Every party it makes is one of the database
+ * ({@code PrivilegeStereotypes.inDatabase}): a database reports no role of the
+ * guard, so none carries the {@code guardRole} stereotype.
  * </p>
  *
  * <p>

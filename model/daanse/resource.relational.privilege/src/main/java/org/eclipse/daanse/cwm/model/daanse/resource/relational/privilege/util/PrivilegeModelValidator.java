@@ -20,6 +20,7 @@ import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.Privile
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.PrivilegePackage;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.ProcedurePrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.RolePrivilege;
+import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.SchemaPrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePrivilege;
 import org.eclipse.daanse.cwm.model.daanse.validation.Finding;
 import org.eclipse.daanse.cwm.model.daanse.validation.Findings;
@@ -44,9 +45,14 @@ import org.eclipse.emf.ecore.util.EcoreUtil;
  * <li>P5 the memberships form no cycle;</li>
  * <li>P6 the grantee of a privilege is a database user or a database role, not both;</li>
  * <li>P7 (a warning) a membership names a database role, not a database user: PostgreSQL, where users are roles,
- * and MySQL, where both are accounts, grant a user like a role; the other databases grant roles only.</li>
+ * and MySQL, where both are accounts, grant a user like a role; the other databases grant roles only;</li>
+ * <li>P8 a schema privilege names its schema;</li>
+ * <li>P9 a party of the database is no member of a role of the guard alone: the database has no such role to
+ * grant;</li>
+ * <li>P10 (a warning) a party of the guard alone holds, of the privileges on the database (table, schema, procedure,
+ * membership), only {@code SELECT}, without the right to pass it on: the guard reads, it never writes.</li>
  * </ol>
- * P1 to P6 are errors, P7 a warning. A user and a role hold privileges alike: each owns its own, and a party that is
+ * P7 and P10 are warnings, the others errors. A user and a role hold privileges alike: each owns its own, and a party that is
  * a member of a role holds the role's privileges besides. Whether a party is a user or a role is said by its
  * stereotype ({@link PrivilegeStereotypes}), which the invariants reach over the hidden opposite {@code stereotype}:
  * a party and its stereotype must be part of one model when it is checked.
@@ -76,8 +82,18 @@ public final class PrivilegeModelValidator {
             "A membership names a database role, not a database user: only PostgreSQL, where users are roles, and"
                     + " MySQL, where both are accounts, grant a user like a role.");
 
+    public static final Rule P8 = Rule.error(MODULE, "P8", "A schema privilege names its schema.");
+
+    public static final Rule P9 = Rule.error(MODULE, "P9",
+            "A party of the database is no member of a role of the guard alone: the database has no such role to"
+                    + " grant.");
+
+    public static final Rule P10 = Rule.warning(MODULE, "P10",
+            "A party of the guard alone holds, of the privileges on the database, only SELECT, without the right to"
+                    + " pass it on: the guard reads, it never writes.");
+
     /** Every rule of this validator, in the order of their codes; each is an invariant of the metamodel. */
-    public static final List<Rule> RULES = List.of(P1, P2, P3, P4, P5, P6, P7);
+    public static final List<Rule> RULES = List.of(P1, P2, P3, P4, P5, P6, P7, P8, P9, P10);
 
     private PrivilegeModelValidator() {
     }
@@ -140,6 +156,10 @@ public final class PrivilegeModelValidator {
             if (privilege instanceof TablePrivilege on) {
                 return "GRANT " + (on.getAction() == null ? "?" : on.getAction().getLiteral()) + " ON "
                         + name(on.getTable()) + " TO " + grantee;
+            }
+            if (privilege instanceof SchemaPrivilege on) {
+                return "GRANT " + (on.getAction() == null ? "?" : on.getAction().getLiteral()) + " ON SCHEMA "
+                        + name(on.getSchema()) + " TO " + grantee;
             }
             if (privilege instanceof ProcedurePrivilege on) {
                 return "GRANT EXECUTE ON " + name(on.getProcedure()) + " TO " + grantee;

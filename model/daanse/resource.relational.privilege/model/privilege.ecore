@@ -14,7 +14,7 @@
     xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="privilege" nsURI="https://www.daanse.org/spec/org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege"
     nsPrefix="privilege">
   <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-    <details key="documentation" value="Common core of database grants as a Daanse extension (CWM 1.1 has no security package): the holder of a grant is directly a businessinformation::ResponsibleParty (the spec names an individual and a role as examples) owning its privileges as ownedElement (grantee = namespace) — without a dedicated root container. A database user and a database role hold privileges alike; the stereotype databaseUser or databaseRole tells them apart, and PUBLIC carries neither. Privileges are catalog rows (information_schema.table_privileges shape) on relational::NamedColumnSet (TablePrivilege with an action enum), relational::Procedure (ProcedurePrivilege, implicitly EXECUTE) or another ResponsibleParty (RolePrivilege, implicitly membership: GRANT role TO grantee)."/>
+    <details key="documentation" value="Common core of database grants as a Daanse extension (CWM 1.1 has no security package): the holder of a grant is directly a businessinformation::ResponsibleParty (the spec names an individual and a role as examples) owning its privileges as ownedElement (grantee = namespace) — without a dedicated root container. A database user and a database role hold privileges alike; the stereotype databaseUser or databaseRole tells them apart, and PUBLIC carries neither. Privileges are catalog rows (information_schema.table_privileges shape) on relational::NamedColumnSet (TablePrivilege with an action enum), relational::Schema (SchemaPrivilege, the action on every table of the schema), relational::Procedure (ProcedurePrivilege, implicitly EXECUTE) or another ResponsibleParty (RolePrivilege, implicitly membership: GRANT role TO grantee). The stereotype guardRole marks a party whose privileges hold in the guard of the server in front of the database (its SQL guard and the schema rowsets it answers); a party may carry it beside a database marker."/>
     <details key="caption" value="Privilege"/>
     <details key="basePackage" value="org.eclipse.daanse.cwm.model.daanse.resource.relational"/>
     <details key="prefix" value="Privilege"/>
@@ -44,11 +44,12 @@
       <details key="caption" value="Privilege"/>
     </eAnnotations>
     <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
-      <details key="constraints" value="P1 P6"/>
+      <details key="constraints" value="P1 P6 P10"/>
     </eAnnotations>
     <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL">
       <details key="P1" value="not self.namespace.oclIsUndefined() and self.namespace.oclIsKindOf(businessinformation::ResponsibleParty)"/>
       <details key="P6" value="self.namespace.oclIsUndefined() or self.namespace.stereotype->select(s | s.name = 'databaseUser' or s.name = 'databaseRole')->collect(s | s.name)->asSet()->size() &lt; 2"/>
+      <details key="P10" value="self.namespace.oclIsUndefined() or not (self.namespace.stereotype->exists(s | s.name = 'guardRole') and self.namespace.stereotype->forAll(s | s.name &lt;> 'databaseUser' and s.name &lt;> 'databaseRole')) or not (self.oclIsKindOf(TablePrivilege) or self.oclIsKindOf(SchemaPrivilege) or self.oclIsKindOf(ProcedurePrivilege) or self.oclIsKindOf(RolePrivilege)) or ((self.grantable.oclIsUndefined() or not self.grantable) and (self.oclIsKindOf(RolePrivilege) or (self.oclIsKindOf(TablePrivilege) and self.oclAsType(TablePrivilege).action = TablePrivilegeAction::SELECT) or (self.oclIsKindOf(SchemaPrivilege) and self.oclAsType(SchemaPrivilege).action = TablePrivilegeAction::SELECT)))"/>
     </eAnnotations>
     <eAnnotations source="https://www.daanse.org/spec/org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege/constraints">
       <details key="P1.name" value="GranteeIsAParty"/>
@@ -57,6 +58,9 @@
       <details key="P6.name" value="UserOrRole"/>
       <details key="P6.description" value="The grantee of a privilege is a database user or a database role, not both."/>
       <details key="P6.level" value="error"/>
+      <details key="P10.name" value="GuardReadsOnly"/>
+      <details key="P10.description" value="A party of the guard alone holds, of the privileges on the database, only SELECT, without the right to pass it on: the guard reads, it never writes."/>
+      <details key="P10.level" value="warning"/>
     </eAnnotations>
     <eSuperTypes href="http://www.omg.org/spec/CWM/1.1/objectmodel/core#//ModelElement"/>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="grantable">
@@ -124,6 +128,40 @@
       <eType xsi:type="ecore:EClass" href="http://www.omg.org/spec/CWM/1.1/resource/relational#//Column"/>
     </eStructuralFeatures>
   </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" name="SchemaPrivilege" eSuperTypes="//Privilege">
+    <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+      <details key="documentation" value="Privilege on a schema: the action holds for every table and view of the schema, also for those added later (SQL Server GRANT SELECT ON SCHEMA::s, MySQL GRANT SELECT ON s.*, Db2 and Snowflake on all and future tables)."/>
+      <details key="caption" value="Schema Privilege"/>
+    </eAnnotations>
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
+      <details key="constraints" value="P8"/>
+    </eAnnotations>
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL">
+      <details key="P8" value="not self.schema.oclIsUndefined()"/>
+    </eAnnotations>
+    <eAnnotations source="https://www.daanse.org/spec/org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege/constraints">
+      <details key="P8.name" value="SchemaNamed"/>
+      <details key="P8.description" value="A schema privilege names its schema."/>
+      <details key="P8.level" value="error"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="action" lowerBound="1" eType="//TablePrivilegeAction">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Canonical table action, holding for every table of the schema."/>
+      </eAnnotations>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="schema" lowerBound="1">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="The schema whose tables the action covers."/>
+      </eAnnotations>
+      <eAnnotations source="http://schema.omg.org/spec/MOF/2.0/emof.xml">
+        <details key="Property.oppositeRoleName" value="schemaPrivilege"/>
+      </eAnnotations>
+      <eAnnotations source="http://schema.omg.org/spec/MOF/2.0/emof.xml#Property.oppositeRoleName">
+        <details key="body" value="schemaPrivilege"/>
+      </eAnnotations>
+      <eType xsi:type="ecore:EClass" href="http://www.omg.org/spec/CWM/1.1/resource/relational#//Schema"/>
+    </eStructuralFeatures>
+  </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="ProcedurePrivilege" eSuperTypes="//Privilege">
     <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
       <details key="documentation" value="Privilege on a function or procedure — the action is implicitly EXECUTE (relational::Procedure distinguishes function/procedure via type)."/>
@@ -159,12 +197,13 @@
       <details key="caption" value="Role Privilege"/>
     </eAnnotations>
     <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
-      <details key="constraints" value="P3 P5 P7"/>
+      <details key="constraints" value="P3 P5 P7 P9"/>
     </eAnnotations>
     <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL">
       <details key="P3" value="not self.role.oclIsUndefined() and self.role &lt;> self.namespace"/>
       <details key="P5" value="self.role.oclIsUndefined() or self.role = self.namespace or self.role->closure(r | r.ownedElement->select(e | e.oclIsKindOf(RolePrivilege) and not e.oclAsType(RolePrivilege).role.oclIsUndefined())->collect(e | e.oclAsType(RolePrivilege).role))->excludes(self.namespace)"/>
       <details key="P7" value="self.role.oclIsUndefined() or self.role.stereotype->forAll(s | s.name &lt;> 'databaseUser')"/>
+      <details key="P9" value="self.role.oclIsUndefined() or self.namespace.oclIsUndefined() or not ((self.namespace.stereotype->forAll(s | s.name &lt;> 'guardRole') or self.namespace.stereotype->exists(s | s.name = 'databaseUser' or s.name = 'databaseRole')) and self.role.stereotype->exists(s | s.name = 'guardRole') and self.role.stereotype->forAll(s | s.name &lt;> 'databaseUser' and s.name &lt;> 'databaseRole'))"/>
     </eAnnotations>
     <eAnnotations source="https://www.daanse.org/spec/org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege/constraints">
       <details key="P3.name" value="RoleOtherThanItsMember"/>
@@ -176,6 +215,9 @@
       <details key="P7.name" value="MemberOfARole"/>
       <details key="P7.description" value="A membership names a database role, not a database user: only PostgreSQL, where users are roles, and MySQL, where both are accounts, grant a user like a role."/>
       <details key="P7.level" value="warning"/>
+      <details key="P9.name" value="DatabaseMemberOfDatabaseRole"/>
+      <details key="P9.description" value="A party of the database is no member of a role of the guard alone: the database has no such role to grant."/>
+      <details key="P9.level" value="error"/>
     </eAnnotations>
     <eStructuralFeatures xsi:type="ecore:EReference" name="role" lowerBound="1">
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">

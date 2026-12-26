@@ -15,12 +15,14 @@ import java.util.Locale;
 
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.BusinessinformationFactory;
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Stereotype;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.InverseReferences;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.PrivilegeFactory;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.PrivilegePackage;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.ProcedurePrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.RolePrivilege;
+import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.SchemaPrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePrivilegeAction;
 import org.eclipse.daanse.cwm.model.daanse.validation.Finding;
@@ -40,6 +42,7 @@ class PrivilegeModelValidatorTest {
     private static final PrivilegeFactory PF = PrivilegeFactory.eINSTANCE;
 
     private final ShopWithGrants m = new ShopWithGrants();
+    private final Stereotype guardRole = marker(PrivilegeStereotypes.GUARD_ROLE);
 
     /**
      * The shop keeps every rule; in it the user alice holds a privilege of her own and is a member of a role, whose
@@ -129,6 +132,75 @@ class PrivilegeModelValidatorTest {
         assertThat(PrivilegeModelValidator.validate(m.shop)).as("the errors of the model").isEmpty();
     }
 
+    @Test
+    void p8ASchemaPrivilegeNamesItsSchema() {
+        SchemaPrivilege onSales = PF.createSchemaPrivilege();
+        onSales.setAction(TablePrivilegeAction.SELECT);
+        onSales.setSchema(m.sales);
+        m.reader.getOwnedElement().add(onSales);
+        assertThat(PrivilegeModelValidator.check(m.shop)).isEmpty();
+        onSales.setSchema(null);
+        assertRules("P8");
+    }
+
+    /** The guard marker goes with either database marker: a party is still a user or a role, not both. */
+    @Test
+    void p6AUserOrARoleMayBeARoleOfTheGuardBeside() {
+        guardRole.getExtendedElement().add(m.reader);
+        guardRole.getExtendedElement().add(m.alice);
+        assertThat(PrivilegeModelValidator.check(m.shop)).isEmpty();
+        m.databaseRole.getExtendedElement().add(m.alice);
+        assertRules("P6");
+    }
+
+    @Test
+    void p9APartyOfTheDatabaseIsNoMemberOfARoleOfTheGuardAlone() {
+        ResponsibleParty analysts = guard("analysts");
+        RolePrivilege derived = PF.createRolePrivilege();
+        derived.setRole(m.reader);
+        analysts.getOwnedElement().add(derived);
+        assertThat(PrivilegeModelValidator.check(m.shop)).as("a role of the guard may be a member of one of the "
+                + "database").isEmpty();
+
+        RolePrivilege intoTheGuard = PF.createRolePrivilege();
+        intoTheGuard.setRole(analysts);
+        m.alice.getOwnedElement().add(intoTheGuard);
+        assertRules("P9");
+        Finding finding = PrivilegeModelValidator.check(m.shop).get(0);
+        assertThat(finding.id()).isEqualTo("privilege/P9");
+        assertThat(finding.element()).isSameAs(intoTheGuard);
+        assertThat(finding.severity()).isEqualTo(Finding.Severity.ERROR);
+    }
+
+    @Test
+    void p10APartyOfTheGuardAloneOnlyReads() {
+        ResponsibleParty analysts = guard("analysts");
+        analysts.getOwnedElement().add(select(m.customer));
+        assertThat(PrivilegeModelValidator.check(m.shop)).as("a role of the guard alone that reads").isEmpty();
+
+        TablePrivilege insert = PF.createTablePrivilege();
+        insert.setAction(TablePrivilegeAction.INSERT);
+        insert.setTable(m.orders);
+        analysts.getOwnedElement().add(insert);
+        assertRules("P10");
+        Finding finding = PrivilegeModelValidator.check(m.shop).get(0);
+        assertThat(finding.id()).as("the rule of the finding").isEqualTo("privilege/P10");
+        assertThat(finding.element()).as("the element of the finding").isSameAs(insert);
+        assertThat(finding.severity()).as("how much the finding weighs").isEqualTo(Finding.Severity.WARNING);
+        assertThat(PrivilegeModelValidator.validate(m.shop)).as("the errors of the model").isEmpty();
+
+        insert.setAction(TablePrivilegeAction.SELECT);
+        insert.setGrantable(Boolean.TRUE);
+        assertRules("P10");
+        insert.setGrantable(null);
+        assertThat(PrivilegeModelValidator.check(m.shop)).as("the grant read again without its option").isEmpty();
+
+        m.databaseRole.getExtendedElement().add(analysts);
+        insert.setAction(TablePrivilegeAction.INSERT);
+        assertThat(PrivilegeModelValidator.check(m.shop)).as("a role of the database and of the guard may write")
+                .isEmpty();
+    }
+
     /**
      * The invariants read a party's stereotype through an inverse index; a model without one gets it for the check
      * alone, a model with one keeps it.
@@ -150,11 +222,11 @@ class PrivilegeModelValidatorTest {
     @Test
     void everyRuleIsStatedOnceWithOneSeverity() {
         assertThat(PrivilegeModelValidator.RULES).as("the rules").extracting(Rule::code).doesNotHaveDuplicates()
-                .containsExactly("P1", "P2", "P3", "P4", "P5", "P6", "P7");
+                .containsExactly("P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10");
         assertThat(PrivilegeModelValidator.RULES).as("the rules").allSatisfy(rule -> assertThat(rule.module())
                 .isEqualTo(PrivilegeModelValidator.MODULE));
         assertThat(PrivilegeModelValidator.RULES.stream().filter(rule -> rule.severity() == Finding.Severity.WARNING)
-                .map(Rule::code)).as("the warnings").containsExactly("P7");
+                .map(Rule::code)).as("the warnings").containsExactly("P7", "P10");
     }
 
     @Test
@@ -175,6 +247,20 @@ class PrivilegeModelValidatorTest {
     /** The findings are of {@code rule} alone, at least one. */
     private void assertRules(String rule) {
         assertThat(PrivilegeModelValidator.check(m.shop)).extracting(Finding::rule).isNotEmpty().containsOnly(rule);
+    }
+
+    private ResponsibleParty guard(String name) {
+        ResponsibleParty party = BusinessinformationFactory.eINSTANCE.createResponsibleParty();
+        party.setName(name);
+        m.shop.getOwnedElement().add(party);
+        guardRole.getExtendedElement().add(party);
+        return party;
+    }
+
+    private Stereotype marker(String name) {
+        Stereotype stereotype = PrivilegeStereotypes.create(name);
+        m.shop.getOwnedElement().add(stereotype);
+        return stereotype;
     }
 
     private static TablePrivilege select(Table table) {

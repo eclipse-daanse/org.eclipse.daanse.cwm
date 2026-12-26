@@ -118,6 +118,42 @@ class PrivilegeScriptTest {
                 .noneMatch(s -> s.contains("USER"));
     }
 
+    /**
+     * A party marked as a role of the guard alone is the guard's: no role, no grant, no membership in it is written.
+     * A role of the database that is a role of the guard too stays a role of the database.
+     */
+    @Test
+    void aRoleOfTheGuardAloneIsNotWrittenIntoTheDatabase() {
+        Catalog shop = shop();
+        ResponsibleParty reader = Namespaces.findOwnedByName(shop, ResponsibleParty.class, "reader").orElseThrow();
+        Stereotype guardRole = PrivilegeStereotypes.create(PrivilegeStereotypes.GUARD_ROLE);
+        shop.getOwnedElement().add(guardRole);
+        guardRole.getExtendedElement().add(reader);
+        ResponsibleParty analysts = BusinessinformationFactory.eINSTANCE.createResponsibleParty();
+        analysts.setName("analysts");
+        shop.getOwnedElement().add(analysts);
+        guardRole.getExtendedElement().add(analysts);
+        TablePrivilege select = PrivilegeFactory.eINSTANCE.createTablePrivilege();
+        select.setAction(TablePrivilegeAction.SELECT);
+        select.setTable(Schemas.findTable(Catalogs.findSchema(shop, "sales").orElseThrow(), "orders").orElseThrow());
+        analysts.getOwnedElement().add(select);
+        RolePrivilege derived = PrivilegeFactory.eINSTANCE.createRolePrivilege();
+        derived.setRole(reader);
+        analysts.getOwnedElement().add(derived);
+        ResponsibleParty clerk = Namespaces.findOwnedByName(shop, ResponsibleParty.class, "clerk").orElseThrow();
+        RolePrivilege intoTheGuard = PrivilegeFactory.eINSTANCE.createRolePrivilege();
+        intoTheGuard.setRole(analysts);
+        clerk.getOwnedElement().add(intoTheGuard);
+
+        List<String> create = create(shop, DdlSettings.defaults());
+        List<String> drop = drop(shop, DdlSettings.defaults());
+
+        assertThat(create).contains("GRANT SELECT ON \"sales\".\"orders\" TO \"reader\"", "GRANT \"reader\" TO \"clerk\"")
+                .anyMatch(s -> s.startsWith("CREATE ROLE") && s.contains("\"reader\""))
+                .noneMatch(s -> s.contains("analysts"));
+        assertThat(drop).noneMatch(s -> s.contains("analysts"));
+    }
+
     /** The grant of the user's own privilege comes after the user is created, its revoke before the user is dropped. */
     @Test
     void aUserHoldsAPrivilegeOfItsOwnBesideItsRole() {

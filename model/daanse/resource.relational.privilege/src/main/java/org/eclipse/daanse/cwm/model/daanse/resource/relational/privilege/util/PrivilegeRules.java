@@ -24,6 +24,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalRules
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.PrivilegePackage;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.ProcedurePrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.RolePrivilege;
+import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.SchemaPrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePrivilege;
 
 /**
@@ -35,11 +36,13 @@ import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePr
  * <caption>Privilege rules</caption>
  * <tr><th>Text</th><th>Code</th><th>Matches</th></tr>
  * <tr><td>{@code is:privilege}</td><td>{@link #PRIVILEGES}</td>
- * <td>table, procedure and role privileges (memberships)</td></tr>
+ * <td>table, schema, procedure and role privileges (memberships)</td></tr>
  * <tr><td>{@code is:role}</td><td>{@link #ROLES}</td>
  * <td>parties branded {@value PrivilegeStereotypes#DATABASE_ROLE}</td></tr>
  * <tr><td>{@code is:user}</td><td>{@link #USERS}</td>
  * <td>parties branded {@value PrivilegeStereotypes#DATABASE_USER}</td></tr>
+ * <tr><td>{@code is:guard}</td><td>{@link #GUARDS}</td>
+ * <td>parties branded {@value PrivilegeStereotypes#GUARD_ROLE}</td></tr>
  * <tr><td>{@code party:shop_*}</td><td>{@link #party(String)}</td>
  * <td>roles, users and other grantees of that name</td></tr>
  * </table>
@@ -64,6 +67,7 @@ import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePr
  * written grants something else than intended; and a grant that loses all its
  * columns would read as a grant on the whole table, wider than intended.
  * Neither may come about in silence.</li>
+ * <li>A schema privilege that loses its schema is removed.</li>
  * <li>A procedure privilege that loses its procedure is removed.</li>
  * <li>A membership ({@code RolePrivilege}) that loses its role is removed.</li>
  * </ul>
@@ -76,7 +80,7 @@ import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePr
  */
 public final class PrivilegeRules {
 
-    /** {@code is:privilege}: table, procedure and role privileges. */
+    /** {@code is:privilege}: table, schema, procedure and role privileges. */
     public static final ElementRule PRIVILEGES = ElementRules.kind(PrivilegePackage.Literals.PRIVILEGE)
             .describedAs("is:privilege");
 
@@ -86,19 +90,27 @@ public final class PrivilegeRules {
     /** {@code is:user}: parties branded {@value PrivilegeStereotypes#DATABASE_USER}. */
     public static final ElementRule USERS = branded(PrivilegeStereotypes.DATABASE_USER).describedAs("is:user");
 
+    /** {@code is:guard}: parties branded {@value PrivilegeStereotypes#GUARD_ROLE}. */
+    public static final ElementRule GUARDS = branded(PrivilegeStereotypes.GUARD_ROLE).describedAs("is:guard");
+
     /** The words of {@link RelationalRules} and {@link BusinessInformationRules}, and those of this class. */
     public static final RuleVocabulary VOCABULARY = RelationalRules.VOCABULARY
             .with(BusinessInformationRules.VOCABULARY)
             .withSelector("party", PrivilegeRules::party)
             .withRule("privilege", PRIVILEGES)
             .withRule("role", ROLES)
-            .withRule("user", USERS);
+            .withRule("user", USERS)
+            .withRule("guard", GUARDS);
 
     private static final ConsequenceRule TABLE_PRIVILEGES = ConsequenceRule.of(
             "table privilege without its table or a column",
             loss -> removeIf(loss.referrer() instanceof TablePrivilege
                     && (loss.reference() == PrivilegePackage.Literals.TABLE_PRIVILEGE__TABLE
                             || loss.reference() == PrivilegePackage.Literals.TABLE_PRIVILEGE__COLUMN)));
+
+    private static final ConsequenceRule SCHEMA_PRIVILEGES = ConsequenceRule.of("schema privilege without its schema",
+            loss -> removeIf(loss.referrer() instanceof SchemaPrivilege
+                    && loss.reference() == PrivilegePackage.Literals.SCHEMA_PRIVILEGE__SCHEMA));
 
     private static final ConsequenceRule PROCEDURE_PRIVILEGES = ConsequenceRule.of(
             "procedure privilege without its procedure",
@@ -114,7 +126,8 @@ public final class PrivilegeRules {
      * {@link BusinessInformationRules}, then {@link ConsequenceRule#CORE}.
      */
     public static final List<ConsequenceRule> CONSEQUENCES = ConsequenceRule.combine(
-            List.of(TABLE_PRIVILEGES, PROCEDURE_PRIVILEGES, MEMBERSHIPS), RelationalRules.CONSEQUENCES,
+            List.of(TABLE_PRIVILEGES, SCHEMA_PRIVILEGES, PROCEDURE_PRIVILEGES, MEMBERSHIPS),
+            RelationalRules.CONSEQUENCES,
             BusinessInformationRules.CONSEQUENCES);
 
     private PrivilegeRules() {

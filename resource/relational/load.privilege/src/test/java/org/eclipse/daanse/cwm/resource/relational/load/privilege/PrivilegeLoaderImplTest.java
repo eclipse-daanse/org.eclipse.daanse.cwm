@@ -193,6 +193,9 @@ class PrivilegeLoaderImplTest {
         assertThat(aliceParty.getOwnedElement()).isEmpty();
 
         assertThat(PrivilegeModelValidator.validateAll(parties)).isEmpty();
+        // a database reports no role of the guard: every party loaded is one of the database
+        assertThat(parties).allMatch(PrivilegeStereotypes::inDatabase)
+                .noneMatch(PrivilegeStereotypes::isGuardRole);
     }
 
     /**

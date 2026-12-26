@@ -21,6 +21,7 @@ import java.util.Set;
 import javax.sql.DataSource;
 
 import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
+import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util.PrivilegeStereotypes;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.ElementRule;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Selected;
@@ -223,7 +224,9 @@ public final class CwmJdbcExport {
      */
     private static JdbcToCwmConfig readBack(Catalog written, Selection selection, String commentType) {
         Set<String> schemas = names(Selections.list(written, Selection.all(), Schema.class));
-        Set<String> parties = names(Selections.list(written, Selection.all(), ResponsibleParty.class));
+        // a role of the guard alone is not written into the database
+        Set<String> parties = names(Selections.stream(written, Selection.all(), ResponsibleParty.class)
+                .filter(PrivilegeStereotypes::inDatabase).toList());
         ElementRule notWritten = ElementRule.of("schema or party not written",
                 e -> e instanceof Schema schema && !schemas.contains(schema.getName())
                         || e instanceof ResponsibleParty party && !parties.contains(party.getName()));

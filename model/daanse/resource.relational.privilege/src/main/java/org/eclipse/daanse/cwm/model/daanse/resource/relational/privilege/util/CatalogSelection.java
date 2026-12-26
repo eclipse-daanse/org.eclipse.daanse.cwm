@@ -381,6 +381,16 @@ public final class CatalogSelection {
             return add(true, "is", "user");
         }
 
+        /** {@code is:guard}: the roles of the guard of the server. */
+        public Builder guards() {
+            return add(false, "is", "guard");
+        }
+
+        /** {@code !is:guard}. */
+        public Builder withoutGuards() {
+            return add(true, "is", "guard");
+        }
+
         // --- the rules of the vocabulary ------------------------------------------------------
 
         /** The rule of each text {@code selector:pattern}, included or excluded. */

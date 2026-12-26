@@ -21,7 +21,10 @@ import java.util.TreeSet;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
+import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.BusinessinformationFactory;
+import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.ModelElement;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Stereotype;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.ElementRule;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.RuleVocabulary;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Selection;
@@ -98,7 +101,8 @@ class CatalogSelectionTest {
             named("modelOnly", CatalogSelection.Builder::modelOnly, CatalogSelection.Builder::withoutModelOnly),
             named("privilege", CatalogSelection.Builder::privileges, CatalogSelection.Builder::withoutPrivileges),
             named("role", CatalogSelection.Builder::roles, CatalogSelection.Builder::withoutRoles),
-            named("user", CatalogSelection.Builder::users, CatalogSelection.Builder::withoutUsers));
+            named("user", CatalogSelection.Builder::users, CatalogSelection.Builder::withoutUsers),
+            named("guard", CatalogSelection.Builder::guards, CatalogSelection.Builder::withoutGuards));
 
     private static Map.Entry<String, Word> named(String name, UnaryOperator<CatalogSelection.Builder> include,
             UnaryOperator<CatalogSelection.Builder> exclude) {
@@ -188,8 +192,8 @@ class CatalogSelectionTest {
     }
 
     /**
-     * The shop with its grants, a system schema with a system table, a temporary table, a materialized view, a
-     * compound trigger.
+     * The shop with its grants, a role of the guard, a system schema with a system table, a temporary table, a
+     * materialized view, a compound trigger.
      */
     private static List<ModelElement> elements() {
         ShopWithGrants shop = new ShopWithGrants();
@@ -204,6 +208,12 @@ class CatalogSelectionTest {
         TaggedValues.set(shop.orders, "audit", "yes");
         TaggedValues.set(shop.trigger, RelationalRules.COMPOUND_TAG, "INSERT OR UPDATE");
         ModelOnlyKeys.mark(Tables.findPrimaryKey(shop.orders).orElseThrow());
+        Stereotype guard = PrivilegeStereotypes.create(PrivilegeStereotypes.GUARD_ROLE);
+        shop.shop.getOwnedElement().add(guard);
+        ResponsibleParty analysts = BusinessinformationFactory.eINSTANCE.createResponsibleParty();
+        analysts.setName("analysts");
+        shop.shop.getOwnedElement().add(analysts);
+        guard.getExtendedElement().add(analysts);
         List<ModelElement> elements = new ArrayList<>();
         elements.add(shop.shop);
         shop.shop.eAllContents().forEachRemaining(e -> {
