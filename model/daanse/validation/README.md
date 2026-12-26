@@ -38,10 +38,14 @@ does not pass unseen.
 package with the package's validator and keeps the findings of the invariants the package states; a
 required feature left unset, a dangling reference or a constraint a class inherits from another
 package is left to other checks. A validator gives these findings and adds those of the rules no
-invariant can state. Where the invariants are written in OCL, the delegate is installed first: a
-plain Java program has no plugin registry that does so.
+invariant can state. Where the invariants are written in OCL, the delegate is installed first, once for
+the Java machine (`OclSetUp`): a plain Java program has no plugin registry that does so, and a validator
+that installed it on its first use did so while another thread evaluated. Invariants are checked one check
+at a time (`Findings.alone`): a class evaluates the invariants it inherits from another package in that
+package's OCL environment, so the checks of two packages meet there.
 
 ## Relations
 
-- Builds on EMF only (`EObject`, `Diagnostic`, `EValidator`); knows no CWM class and no OCL.
+- Builds on EMF (`EObject`, `Diagnostic`, `EValidator`) and on the classic Eclipse OCL it installs; knows no CWM
+  class.
 - The validators of `spatial` and `resource.spatial.feature` report in it.

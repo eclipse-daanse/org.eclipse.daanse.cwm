@@ -26,14 +26,9 @@ import org.eclipse.daanse.cwm.model.daanse.validation.Findings;
 import org.eclipse.daanse.cwm.model.daanse.validation.Rule;
 import org.eclipse.emf.common.notify.Notifier;
 import org.eclipse.emf.ecore.EObject;
-import org.eclipse.emf.ecore.EValidator;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.util.ECrossReferenceAdapter;
 import org.eclipse.emf.ecore.util.EcoreUtil;
-import org.eclipse.ocl.common.OCLConstants;
-import org.eclipse.ocl.ecore.delegate.DelegateDomain;
-import org.eclipse.ocl.ecore.delegate.OCLDelegateDomain;
-import org.eclipse.ocl.ecore.delegate.OCLDelegateDomainFactory;
 
 /**
  * Checks the rules of the {@code privilege} model. Each rule stands in the metamodel itself, an OCL invariant of the
@@ -83,17 +78,6 @@ public final class PrivilegeModelValidator {
 
     /** Every rule of this validator, in the order of their codes; each is an invariant of the metamodel. */
     public static final List<Rule> RULES = List.of(P1, P2, P3, P4, P5, P6, P7);
-
-    static {
-        // the metamodel names the classic Eclipse OCL as the delegate of its invariants; outside Eclipse no plugin
-        // registry installs it, and the generated package looks its delegate domain up globally
-        if (EValidator.ValidationDelegate.Registry.INSTANCE
-                .getValidationDelegate(OCLConstants.OCL_DELEGATE_URI) == null) {
-            OCLDelegateDomain.initialize(null);
-        }
-        DelegateDomain.Factory.Registry.INSTANCE.putIfAbsent(OCLConstants.OCL_DELEGATE_URI_LPG,
-                new OCLDelegateDomainFactory());
-    }
 
     private PrivilegeModelValidator() {
     }

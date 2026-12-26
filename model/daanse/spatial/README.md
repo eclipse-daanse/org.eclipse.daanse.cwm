@@ -758,8 +758,8 @@ names the feature.
 ```
 
 A client installs the classic Eclipse OCL as the delegate the metamodel names (outside Eclipse
-`OCLDelegateDomain.initialize(null)` and an `OCLDelegateDomainFactory` for
-`OCLConstants.OCL_DELEGATE_URI_LPG`) and runs the EMF check (`Diagnostician`). The EMF check
+`OclSetUp.install()` of `validation`, once) and runs the EMF check (`Diagnostician`) through
+`Findings.alone`. The EMF check
 reports every invariant that is not kept as an error; `Findings.of` of `validation` makes of each a
 finding of its rule that weighs as its level says and says the sentence. `SpatialModelValidator.check`
 does the same for the elements of the package and adds the findings of the rules in Java. The

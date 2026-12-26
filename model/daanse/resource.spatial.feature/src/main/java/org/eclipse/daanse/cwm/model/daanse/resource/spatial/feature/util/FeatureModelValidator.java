@@ -34,11 +34,6 @@ import org.eclipse.daanse.cwm.model.daanse.validation.Finding;
 import org.eclipse.daanse.cwm.model.daanse.validation.Findings;
 import org.eclipse.daanse.cwm.model.daanse.validation.Rule;
 import org.eclipse.emf.ecore.EObject;
-import org.eclipse.emf.ecore.EValidator;
-import org.eclipse.ocl.common.OCLConstants;
-import org.eclipse.ocl.ecore.delegate.DelegateDomain;
-import org.eclipse.ocl.ecore.delegate.OCLDelegateDomain;
-import org.eclipse.ocl.ecore.delegate.OCLDelegateDomainFactory;
 
 /**
  * Checks feature collections beyond what the metamodel enforces: what becomes an id or a parameter of the API is
@@ -174,17 +169,6 @@ public final class FeatureModelValidator {
     public static final Set<String> RESERVED = Set.of("f", "limit", "offset", "bbox", "bbox-crs", "datetime", "crs",
             "filter", "filter-lang", "filter-crs", "profile", "properties", "exclude-properties", "zoom-level",
             "sortby", "q");
-
-    static {
-        // the metamodel names the classic Eclipse OCL as the delegate of its invariants; outside Eclipse no plugin
-        // registry installs it, and the generated package looks its delegate domain up globally
-        if (EValidator.ValidationDelegate.Registry.INSTANCE
-                .getValidationDelegate(OCLConstants.OCL_DELEGATE_URI) == null) {
-            OCLDelegateDomain.initialize(null);
-        }
-        DelegateDomain.Factory.Registry.INSTANCE.putIfAbsent(OCLConstants.OCL_DELEGATE_URI_LPG,
-                new OCLDelegateDomainFactory());
-    }
 
     private FeatureModelValidator() {
     }
