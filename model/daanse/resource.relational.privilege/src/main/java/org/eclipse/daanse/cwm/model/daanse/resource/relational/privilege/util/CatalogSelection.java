@@ -341,6 +341,16 @@ public final class CatalogSelection {
             return add(true, "is", "documentary");
         }
 
+        /** {@code is:modelOnly}: the keys that hold in the model only, which the database has not. */
+        public Builder modelOnly() {
+            return add(false, "is", "modelOnly");
+        }
+
+        /** {@code !is:modelOnly}. */
+        public Builder withoutModelOnly() {
+            return add(true, "is", "modelOnly");
+        }
+
         /** {@code is:privilege}: table, procedure and role privileges. */
         public Builder privileges() {
             return add(false, "is", "privilege");

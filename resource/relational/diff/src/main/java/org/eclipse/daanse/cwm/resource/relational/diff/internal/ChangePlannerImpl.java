@@ -35,6 +35,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.View;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.NullableType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ColumnSets;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ForeignKeys;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ModelOnlyKeys;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalRules;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.SQLIndexes;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Schemas;
@@ -223,7 +224,7 @@ public final class ChangePlannerImpl implements ChangePlanner {
             td.indexesAdded().forEach(i -> p.addMinor.add(new ChangeOp.CreateIndex(i)));
         }
         for (Table t : created) {
-            Tables.uniqueConstraints(t).stream().filter(uc -> !(uc instanceof PrimaryKey))
+            ModelOnlyKeys.uniqueConstraintsInDatabase(t).stream().filter(uc -> !(uc instanceof PrimaryKey))
                     .forEach(uc -> p.addMinor.add(new ChangeOp.AddUniqueConstraint(t, uc)));
             Tables.checkConstraints(t).forEach(ck -> p.addMinor.add(new ChangeOp.AddCheckConstraint(t, ck)));
             SQLIndexes.spanning(t).forEach(i -> p.addMinor.add(new ChangeOp.CreateIndex(i)));
@@ -237,7 +238,7 @@ public final class ChangePlannerImpl implements ChangePlanner {
             }
         }
         for (Table t : created) {
-            for (ForeignKey fk : Tables.foreignKeys(t)) {
+            for (ForeignKey fk : ModelOnlyKeys.foreignKeysInDatabase(t)) {
                 if (addedFks.add(fk)) {
                     p.addFk.add(new ChangeOp.AddForeignKey(t, fk));
                 }
@@ -380,7 +381,7 @@ public final class ChangePlannerImpl implements ChangePlanner {
         Map<Table, Set<Table>> needs = new LinkedHashMap<>();
         for (Table table : tables) {
             Set<Table> referenced = new LinkedHashSet<>();
-            for (ForeignKey fk : Tables.foreignKeys(table)) {
+            for (ForeignKey fk : ModelOnlyKeys.foreignKeysInDatabase(table)) {
                 ForeignKeys.targetTable(fk).filter(t -> t != table && tables.contains(t)).ifPresent(referenced::add);
             }
             needs.put(table, referenced);
@@ -402,7 +403,7 @@ public final class ChangePlannerImpl implements ChangePlanner {
         tables.forEach(t -> needs.put(t, new LinkedHashSet<>()));
         Map<ForeignKey, Table[]> edges = new LinkedHashMap<>();
         for (Table table : tables) {
-            for (ForeignKey fk : Tables.foreignKeys(table)) {
+            for (ForeignKey fk : ModelOnlyKeys.foreignKeysInDatabase(table)) {
                 ForeignKeys.targetTable(fk).filter(t -> t != table && needs.containsKey(t)).ifPresent(target -> {
                     needs.get(target).add(table);
                     edges.put(fk, new Table[] { table, target });
@@ -497,7 +498,7 @@ public final class ChangePlannerImpl implements ChangePlanner {
      */
     private static List<ForeignKey> inboundForeignKeys(PrimaryKey pk) {
         return pk.getKeyRelationship().stream().filter(ForeignKey.class::isInstance).map(ForeignKey.class::cast)
-                .filter(fk -> fk.getNamespace() instanceof Table).toList();
+                .filter(fk -> fk.getNamespace() instanceof Table).filter(ModelOnlyKeys::inDatabase).toList();
     }
 
     @Override

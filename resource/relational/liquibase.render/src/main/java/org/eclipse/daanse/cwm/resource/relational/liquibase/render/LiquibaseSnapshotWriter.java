@@ -21,8 +21,8 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.View;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ColumnSets;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ModelOnlyKeys;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Schemas;
-import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Tables;
 import org.eclipse.daanse.cwm.resource.relational.diff.api.ChangeOp;
 import org.eclipse.daanse.cwm.resource.relational.diff.api.MigrationEmitter;
 
@@ -31,7 +31,9 @@ import org.eclipse.daanse.cwm.resource.relational.diff.api.MigrationEmitter;
  * create-changelog — createTable (PK/NOT NULL/default inline) per table,
  * then indexes, then all foreign keys collected after every table exists
  * (FK cycles), then views, then triggers, then the table and column
- * comments ({@link Descriptions#JDBC_REMARKS} Descriptions).
+ * comments ({@link Descriptions#JDBC_REMARKS} Descriptions). A key that
+ * holds in the model only ({@link ModelOnlyKeys}) is no state of the
+ * database and stays out.
  * Delegates the per-element rendering to the same change mapping the delta
  * writer uses, so both outputs stay consistent.
  */
@@ -58,7 +60,7 @@ public final class LiquibaseSnapshotWriter {
         Namespaces.ownedElementStream(schema, SQLIndex.class)
                 .forEach(ix -> ops.add(new ChangeOp.CreateIndex(ix)));
         for (Table t : Schemas.tables(schema)) {
-            Tables.foreignKeys(t).forEach(fk -> ops.add(new ChangeOp.AddForeignKey(t, fk)));
+            ModelOnlyKeys.foreignKeysInDatabase(t).forEach(fk -> ops.add(new ChangeOp.AddForeignKey(t, fk)));
         }
         for (View v : Schemas.views(schema)) {
             ops.add(new ChangeOp.CreateView(v));

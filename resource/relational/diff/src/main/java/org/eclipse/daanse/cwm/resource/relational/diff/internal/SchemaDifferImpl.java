@@ -47,6 +47,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.View;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.NullableType;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ColumnSets;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ForeignKeys;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ModelOnlyKeys;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalNames;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalRules;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.SQLIndexes;
@@ -105,6 +106,9 @@ import org.osgi.service.component.annotations.Component;
  *       character and binary types, precision and scale of {@code DECIMAL}
  *       and {@code NUMERIC}), nullability, default value.</li>
  *   <li>Primary key: column-name list (order-sensitive).</li>
+ *   <li>A key that holds in the model only ({@code ModelOnlyKeys}), and a
+ *       foreign key that references one, is left out on both sides: the
+ *       database has none, so none is missing, added or dropped for it.</li>
  *   <li>Unique/check/foreign keys, indexes: paired like tables and columns;
  *       same shape and a new name is a rename, a changed shape is drop + add.
  *       The shape of a foreign key holds its columns, the schema and name of
@@ -412,8 +416,8 @@ public final class SchemaDifferImpl implements SchemaDiffer {
             List<UniqueConstraint> ucsAdded = new ArrayList<>();
             List<UniqueConstraint> ucsDropped = new ArrayList<>();
             List<Pair<UniqueConstraint>> ucsRenamed = new ArrayList<>();
-            diffKeyed(filterNonPk(Tables.uniqueConstraints(oldTable)),
-                    filterNonPk(Tables.uniqueConstraints(newTable)),
+            diffKeyed(filterNonPk(ModelOnlyKeys.uniqueConstraintsInDatabase(oldTable)),
+                    filterNonPk(ModelOnlyKeys.uniqueConstraintsInDatabase(newTable)),
                     this::uniqueShape, cmp.constraintNamesCount(), ucsAdded, ucsDropped, ucsRenamed);
 
             List<CheckConstraint> checksAdded = new ArrayList<>();
@@ -425,7 +429,7 @@ public final class SchemaDifferImpl implements SchemaDiffer {
             List<ForeignKey> fksAdded = new ArrayList<>();
             List<ForeignKey> fksDropped = new ArrayList<>();
             List<Pair<ForeignKey>> fksRenamed = new ArrayList<>();
-            diffKeyed(Tables.foreignKeys(oldTable), Tables.foreignKeys(newTable),
+            diffKeyed(ModelOnlyKeys.foreignKeysInDatabase(oldTable), ModelOnlyKeys.foreignKeysInDatabase(newTable),
                     this::foreignKeyShape, cmp.constraintNamesCount(), fksAdded, fksDropped, fksRenamed);
 
             List<SQLIndex> indexesAdded = new ArrayList<>();
@@ -503,8 +507,8 @@ public final class SchemaDifferImpl implements SchemaDiffer {
          * (collected into {@code renamed}); a changed column list is a rebuild.
          */
         private PrimaryKeyChange comparePk(Table oldT, Table newT, List<ConstraintRename> renamed) {
-            PrimaryKey oldPk = Tables.findPrimaryKey(oldT).orElse(null);
-            PrimaryKey newPk = Tables.findPrimaryKey(newT).orElse(null);
+            PrimaryKey oldPk = ModelOnlyKeys.primaryKeyInDatabase(oldT).orElse(null);
+            PrimaryKey newPk = ModelOnlyKeys.primaryKeyInDatabase(newT).orElse(null);
             if (oldPk == null && newPk == null) {
                 return null;
             }
