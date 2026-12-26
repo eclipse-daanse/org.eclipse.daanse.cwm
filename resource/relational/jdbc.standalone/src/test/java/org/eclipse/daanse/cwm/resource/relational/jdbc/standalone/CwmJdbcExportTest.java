@@ -9,6 +9,10 @@
  */
 package org.eclipse.daanse.cwm.resource.relational.jdbc.standalone;
 
+import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.BusinessinformationFactory;
+import org.eclipse.daanse.cwm.model.cwm.foundation.businessinformation.ResponsibleParty;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Namespaces;
+import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util.PrivilegeStereotypes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -19,6 +23,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.Stereotype;
 
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Selected.LeftOut;
 import org.eclipse.daanse.cwm.model.cwm.objectmodel.core.util.Selection;
@@ -202,6 +207,36 @@ class CwmJdbcExportTest {
             }
             assertThat(CatalogDiffer.create().diff(written, CwmJdbcImport.load(c, readBack), tolerances).lines())
                     .containsExactly("table shop.sales.extra: only right");
+        }
+    }
+
+    /**
+     * A role of the guard alone is the guard's: the export grants it nothing and the read-back takes no party of
+     * its name, while a role of the database marked as a role of the guard too is read back as written.
+     */
+    @Test
+    void aRoleOfTheGuardAloneIsNeitherWrittenNorReadBack() throws Exception {
+        try (Connection c = Connections.connect("jdbc:h2:mem:export_guard;DB_CLOSE_DELAY=-1", "sa", "")) {
+            Catalog model = ShopModels.shop("", false);
+            Stereotype guardRole = PrivilegeStereotypes
+                    .create(PrivilegeStereotypes.GUARD_ROLE);
+            model.getOwnedElement().add(guardRole);
+            ShopModels.role(model, guardRole, "analysts");
+            guardRole.getExtendedElement().add(
+                    Namespaces.findOwnedByName(model, ResponsibleParty.class, "reader").orElseThrow());
+
+            // H2 knows no grant option: the writer, who has one, stays out
+            Exported done = CwmJdbcExport.write(c, model, CwmJdbcExport.selection(List.of("!is:user", "!name:writer")),
+                    ExportSettings.defaults());
+
+            assertThat(sql(done.executed())).anyMatch(s -> s.contains("\"reader\""))
+                    .noneMatch(s -> s.contains("analysts"));
+            ResponsibleParty analysts = BusinessinformationFactory.eINSTANCE.createResponsibleParty();
+            analysts.setName("analysts");
+            ResponsibleParty reader = BusinessinformationFactory.eINSTANCE.createResponsibleParty();
+            reader.setName("reader");
+            assertThat(done.readBack().selection().excludes()).anyMatch(rule -> rule.test(analysts))
+                    .noneMatch(rule -> rule.test(reader));
         }
     }
 

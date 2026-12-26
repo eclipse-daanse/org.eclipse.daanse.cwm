@@ -34,6 +34,30 @@ class PrivilegeStereotypesTest {
     }
 
     @Test
+    void aRoleOfTheGuardIsToldByItsMarkerAndMayBeARoleOfTheDatabaseToo() {
+        ShopWithGrants m = new ShopWithGrants();
+        Stereotype guard = PrivilegeStereotypes.create(PrivilegeStereotypes.GUARD_ROLE);
+        m.shop.getOwnedElement().add(guard);
+        ResponsibleParty analysts = BusinessinformationFactory.eINSTANCE.createResponsibleParty();
+        analysts.setName("analysts");
+        m.shop.getOwnedElement().add(analysts);
+        ResponsibleParty everyone = BusinessinformationFactory.eINSTANCE.createResponsibleParty();
+        everyone.setName("PUBLIC");
+        m.shop.getOwnedElement().add(everyone);
+        guard.getExtendedElement().add(analysts);
+        guard.getExtendedElement().add(m.reader);
+
+        assertThat(PrivilegeStereotypes.guardRoles(m.shop)).containsExactly(m.reader, analysts);
+        assertThat(PrivilegeStereotypes.isGuardRole(m.reader)).isTrue();
+        assertThat(PrivilegeStereotypes.inDatabase(m.reader)).isTrue();
+        assertThat(PrivilegeStereotypes.inDatabase(m.alice)).isTrue();
+        assertThat(PrivilegeStereotypes.inDatabase(everyone)).as("PUBLIC carries no marker").isTrue();
+        assertThat(PrivilegeStereotypes.inDatabase(analysts)).isFalse();
+        assertThat(PrivilegeRules.GUARDS.test(analysts)).isTrue();
+        assertThat(PrivilegeRules.GUARDS.test(m.alice)).isFalse();
+    }
+
+    @Test
     void aPartyFindsItsMarkerOnlyWhenBothAreInOneModel() {
         ResponsibleParty loose = BusinessinformationFactory.eINSTANCE.createResponsibleParty();
         Stereotype marker = PrivilegeStereotypes.create(PrivilegeStereotypes.DATABASE_ROLE);

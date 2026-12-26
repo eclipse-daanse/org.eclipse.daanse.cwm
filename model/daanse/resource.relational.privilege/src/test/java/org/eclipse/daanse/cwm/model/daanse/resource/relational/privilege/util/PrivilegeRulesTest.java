@@ -65,14 +65,15 @@ class PrivilegeRulesTest {
     void vocabulary_holdsTheWordsOfTheModelsBelow() {
         assertThat(PrivilegeRules.VOCABULARY.selectors()).contains("schema", "table", "name", "path", "kind",
                 "tag", "stereotype", "is", "party");
-        assertThat(PrivilegeRules.VOCABULARY.rules()).contains("privilege", "role", "user", "comment",
+        assertThat(PrivilegeRules.VOCABULARY.rules()).contains("privilege", "role", "user", "guard", "comment",
                 "constraint", "documentary", "table", "index");
     }
 
     @Test
     void consequences_ownFirst_thenTheModelsBelow_coreLast() {
         assertThat(PrivilegeRules.CONSEQUENCES).map(ConsequenceRule::describe).containsExactly(
-                "table privilege without its table or a column", "procedure privilege without its procedure",
+                "table privilege without its table or a column", "schema privilege without its schema",
+                "procedure privilege without its procedure",
                 "membership without its role", "SQL data type", "foreign key without its key or a column",
                 "key without a column", "index without its table or a column", "trigger without its table",
                 "description of nothing", "dependency on a removed supplier", "required reference");

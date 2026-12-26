@@ -29,14 +29,17 @@ import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util.Pr
  * users, without credentials. Which of them a script holds is the model's: cut
  * it to a selection first ({@code !is:privilege}, {@code !is:role},
  * {@code !is:user}), and the privilege model's consequences take along what
- * loses its target.
+ * loses its target. A party marked {@code guardRole} alone is the guard's, not
+ * the database's: the script grants nothing to it and no membership in it.
  */
 record Grants(List<ResponsibleParty> roles, List<ResponsibleParty> users, List<Privilege> privileges) {
 
     /** The roles, users and privileges in {@code model}'s containment tree. */
     static Grants in(ModelElement model) {
         List<Privilege> privileges = Selections.stream(model, Selection.all(), Privilege.class)
-                .filter(p -> p.getNamespace() instanceof ResponsibleParty).filter(Grants::hasTarget).toList();
+                .filter(p -> p.getNamespace() instanceof ResponsibleParty grantee
+                        && PrivilegeStereotypes.inDatabase(grantee))
+                .filter(Grants::hasTarget).toList();
         List<ResponsibleParty> parties = Selections.list(model, Selection.all(), ResponsibleParty.class);
         return new Grants(parties.stream().filter(PrivilegeStereotypes::isDatabaseRole).toList(),
                 parties.stream().filter(PrivilegeStereotypes::isDatabaseUser).toList(), privileges);
@@ -45,6 +48,7 @@ record Grants(List<ResponsibleParty> roles, List<ResponsibleParty> users, List<P
     private static boolean hasTarget(Privilege privilege) {
         return privilege instanceof TablePrivilege table && table.getTable() != null
                 || privilege instanceof ProcedurePrivilege procedure && procedure.getProcedure() != null
-                || privilege instanceof RolePrivilege membership && membership.getRole() != null;
+                || privilege instanceof RolePrivilege membership && membership.getRole() != null
+                        && PrivilegeStereotypes.inDatabase(membership.getRole());
     }
 }

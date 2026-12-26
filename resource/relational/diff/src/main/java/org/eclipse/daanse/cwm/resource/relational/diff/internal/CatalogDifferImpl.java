@@ -34,6 +34,7 @@ import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.Privile
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.ProcedurePrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.RolePrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePrivilege;
+import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.SchemaPrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util.PrivilegeStereotypes;
 import org.eclipse.daanse.cwm.resource.relational.diff.api.CatalogDiff;
 import org.eclipse.daanse.cwm.resource.relational.diff.api.CatalogDiffer;
@@ -109,10 +110,12 @@ public final class CatalogDifferImpl implements CatalogDiffer {
 
     /**
      * The database principals of {@code catalog}: the parties anywhere in it that carry the
-     * {@code databaseRole} or {@code databaseUser} stereotype or hold a privilege.
+     * {@code databaseRole} or {@code databaseUser} stereotype or hold a privilege, but not a role of the guard
+     * alone ({@code guardRole} without a database stereotype), whose rights do not hold in the database.
      */
     private static List<ResponsibleParty> principals(Catalog catalog) {
         return Selections.stream(catalog, Selection.all(), ResponsibleParty.class)
+                .filter(PrivilegeStereotypes::inDatabase)
                 .filter(p -> PrivilegeStereotypes.isDatabaseRole(p) || PrivilegeStereotypes.isDatabaseUser(p)
                         || p.getOwnedElement().stream().anyMatch(Privilege.class::isInstance))
                 .toList();
@@ -149,9 +152,11 @@ public final class CatalogDifferImpl implements CatalogDiffer {
                 new ArrayList<>(rightPrivileges.values()), privilegesChanged);
     }
 
+    /** The stereotypes of a party that concern the database: the mark of a role of the guard does not. */
     private static TreeSet<String> stereotypes(ResponsibleParty party) {
         TreeSet<String> names = new TreeSet<>();
-        Stereotypes.of(party).stream().map(Stereotype::getName).filter(Objects::nonNull).forEach(names::add);
+        Stereotypes.of(party).stream().map(Stereotype::getName).filter(Objects::nonNull)
+                .filter(name -> !PrivilegeStereotypes.GUARD_ROLE.equals(name)).forEach(names::add);
         return names;
     }
 
@@ -162,7 +167,8 @@ public final class CatalogDifferImpl implements CatalogDiffer {
 
     /**
      * What a privilege grants on what, as compared: a table privilege by action, table and columns,
-     * a routine privilege by the routine's schema and signature, a membership by the role.
+     * a schema privilege by action and schema, a routine privilege by the routine's schema and
+     * signature, a membership by the role.
      */
     private static Object grants(Privilege privilege, Comparison comparison) {
         return switch (privilege) {
@@ -171,6 +177,8 @@ public final class CatalogDifferImpl implements CatalogDiffer {
             tp.getColumn().forEach(c -> columns.add(comparison.name(c.getName())));
             yield Arrays.asList("table", tp.getAction(), comparison.table(tp.getTable()), columns);
         }
+        case SchemaPrivilege sp -> Arrays.asList("schema", sp.getAction(),
+                sp.getSchema() == null ? null : comparison.name(sp.getSchema().getName()));
         case ProcedurePrivilege pp -> Arrays.asList("routine",
                 pp.getProcedure() == null || !(pp.getProcedure().getNamespace() instanceof Schema schema) ? null
                         : comparison.name(schema.getName()),

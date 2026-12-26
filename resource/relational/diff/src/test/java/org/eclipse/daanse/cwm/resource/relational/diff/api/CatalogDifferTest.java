@@ -36,6 +36,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Schemas;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Tables;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.PrivilegeFactory;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.RolePrivilege;
+import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.SchemaPrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePrivilege;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.TablePrivilegeAction;
 import org.eclipse.daanse.cwm.model.daanse.resource.relational.privilege.util.PrivilegeStereotypes;
@@ -123,6 +124,43 @@ class CatalogDifferTest {
         assertThat(diff.lines()).containsExactly(
                 "membership of shop_writer: member of shop_reader grantable yes left, no right",
                 "role shop_writer: stereotype databaseUser only right");
+    }
+
+    /**
+     * The model keeps the rights of the guard beside those of the database: shop_reader is a role of the guard too,
+     * analysts a role of the guard alone, member of shop_reader with a right of its own. The database read back has
+     * neither mark nor party, and the comparison finds no difference.
+     */
+    @Test
+    void theRolesOfTheGuardAreNoPartOfTheDatabase() {
+        Catalog model = shop();
+        Catalog database = EcoreUtil.copy(model);
+        Stereotype guardRole = PrivilegeStereotypes.create(PrivilegeStereotypes.GUARD_ROLE);
+        model.getOwnedElement().add(guardRole);
+        guardRole.getExtendedElement().add(party(model, "shop_reader"));
+        ResponsibleParty analysts = BusinessinformationFactory.eINSTANCE.createResponsibleParty();
+        analysts.setName("analysts");
+        model.getOwnedElement().add(analysts);
+        guardRole.getExtendedElement().add(analysts);
+        grant(analysts, TablePrivilegeAction.SELECT, customer(model), false);
+        RolePrivilege derived = PrivilegeFactory.eINSTANCE.createRolePrivilege();
+        derived.setRole(party(model, "shop_reader"));
+        analysts.getOwnedElement().add(derived);
+
+        assertThat(differ.diff(model, database).lines()).isEmpty();
+
+        SchemaPrivilege onSales = PrivilegeFactory.eINSTANCE
+                .createSchemaPrivilege();
+        onSales.setAction(TablePrivilegeAction.SELECT);
+        onSales.setSchema(Catalogs.findSchema(model, "sales").orElseThrow());
+        party(model, "shop_writer").getOwnedElement().add(onSales);
+        assertThat(differ.diff(model, database).parties()).singleElement()
+                .satisfies(p -> assertThat(p.privilegesOnlyLeft()).containsExactly(onSales));
+        SchemaPrivilege again = EcoreUtil.copy(onSales);
+        again.setSchema(Catalogs.findSchema(database, "sales").orElseThrow());
+        party(database, "shop_writer").getOwnedElement().add(again);
+        assertThat(differ.diff(model, database).lines()).as("a schema privilege compares by action and schema")
+                .isEmpty();
     }
 
     @Test
