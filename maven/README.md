@@ -94,6 +94,7 @@ table left out).
 | `is:privilege`, `is:role`, `is:user` | privileges and memberships; roles; users |
 | `party:shop_*` | the roles, users and other grantees of that name, with their privileges; not a schema of that name |
 | `is:documentary` | what carries `daanse.ddl.documentary=true`: relations that are documentation only |
+| `is:modelOnly` | the keys that carry `daanse.key.modelOnly=true`: they hold in the model only, no DDL writes them, no comparison misses them |
 
 Patterns are case-sensitive globs: `*` any run of characters, `?` one. A `#` after a blank starts
 a comment. An unknown selector or `is:` name fails the goal and lists the known ones.

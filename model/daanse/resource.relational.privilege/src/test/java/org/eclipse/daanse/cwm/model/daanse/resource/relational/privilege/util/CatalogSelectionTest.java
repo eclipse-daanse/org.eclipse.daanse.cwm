@@ -31,6 +31,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.RelationalPackage;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Schema;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.View;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ModelOnlyKeys;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalNames;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalRules;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Schemas;
@@ -94,6 +95,7 @@ class CatalogSelectionTest {
             named("procedure", CatalogSelection.Builder::procedures, CatalogSelection.Builder::withoutProcedures),
             named("comment", CatalogSelection.Builder::comments, CatalogSelection.Builder::withoutComments),
             named("documentary", CatalogSelection.Builder::documentary, CatalogSelection.Builder::withoutDocumentary),
+            named("modelOnly", CatalogSelection.Builder::modelOnly, CatalogSelection.Builder::withoutModelOnly),
             named("privilege", CatalogSelection.Builder::privileges, CatalogSelection.Builder::withoutPrivileges),
             named("role", CatalogSelection.Builder::roles, CatalogSelection.Builder::withoutRoles),
             named("user", CatalogSelection.Builder::users, CatalogSelection.Builder::withoutUsers));
@@ -201,6 +203,7 @@ class CatalogSelectionTest {
         TaggedValues.set(totals, RelationalRules.MATERIALIZED_TAG, "true");
         TaggedValues.set(shop.orders, "audit", "yes");
         TaggedValues.set(shop.trigger, RelationalRules.COMPOUND_TAG, "INSERT OR UPDATE");
+        ModelOnlyKeys.mark(Tables.findPrimaryKey(shop.orders).orElseThrow());
         List<ModelElement> elements = new ArrayList<>();
         elements.add(shop.shop);
         shop.shop.eAllContents().forEachRemaining(e -> {

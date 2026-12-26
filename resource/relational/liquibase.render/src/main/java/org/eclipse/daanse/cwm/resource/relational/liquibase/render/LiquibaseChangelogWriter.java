@@ -31,6 +31,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.NamedColumnSet;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.PrimaryKey;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.Table;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ForeignKeys;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ModelOnlyKeys;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalRules;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.UniqueConstraints;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Views;
@@ -698,11 +699,9 @@ public final class LiquibaseChangelogWriter {
         return schema == null ? ncs.getName() : schema + "." + ncs.getName();
     }
 
+    /** The columns of the primary key the database holds; none for one that holds in the model only. */
     private static List<Column> pkColumns(Table t) {
-        return t.getOwnedElement().stream()
-                .filter(PrimaryKey.class::isInstance)
-                .map(PrimaryKey.class::cast)
-                .findFirst()
+        return ModelOnlyKeys.primaryKeyInDatabase(t)
                 .map(pk -> pk.getFeature().stream()
                         .filter(Column.class::isInstance).map(Column.class::cast).toList())
                 .orElse(List.of());

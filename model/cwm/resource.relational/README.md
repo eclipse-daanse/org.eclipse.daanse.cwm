@@ -48,3 +48,28 @@ StandardSqlTypes.map(otherResourceSet);  // only mapped: a column's href to the 
 
 The set needs `typemapping` and `emf/standard`; under OSGi both are imported optionally, so the model resolves
 without them.
+
+## Keys of the model only
+
+A key may hold in the model only: the model reads it as a key and an OLAP mapping joins and identifies members by it,
+while the database has no such constraint and must not get one, as where the rows are not unique for it on purpose,
+where a point in time keeps several rows of one key, or where the database keeps no constraints at all. CWM 1.1 has
+no place for it; a primary key, a unique constraint or a foreign key carries the tagged value
+`daanse.key.modelOnly = true` (`RelationalRules.MODEL_ONLY_TAG`, selected by `is:modelOnly`). The relational
+classes of CWM stay as they are.
+
+```java
+PrimaryKey key = ModelOnlyKeys.mark(PrimaryKeys.create(article, "pk_article", articleId));
+ModelOnlyKeys.isModelOnly(key);            // true: marked
+Tables.findPrimaryKey(article);            // the key, as the model reads it
+ModelOnlyKeys.primaryKeyInDatabase(article); // empty: the database holds none
+```
+
+`ModelOnlyKeys.inDatabase` says whether the database holds a key: an unmarked one, and for a foreign key one whose
+referenced key the database holds too, since no database takes a reference to a key it has not. The DDL generator
+writes no key the database does not hold, neither in `CREATE TABLE` nor as a constraint of its own; a comparison of
+two catalogs leaves such keys out on both sides, so none is missing, added or dropped for it, and the plan of changes
+creates none for a new table. A key the database has and the model marks is dropped by the plan.
+
+A documentary key (`daanse.ddl.documentary`, `is:documentary`) is another thing: it is documentation, which a
+database may still be given; a key of the model only never is.

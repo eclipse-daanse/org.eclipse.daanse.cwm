@@ -204,6 +204,8 @@ class RelationalRulesTest {
             is:procedure                  | procedures
             is:documentary                | documentary
             tag:daanse.ddl.documentary=true | documentaryTag
+            is:modelOnly                  | modelOnly
+            tag:daanse.key.modelOnly=true | modelOnlyTag
             """)
     void textEqualsCode(String text, String which) {
         ShopCatalog m = new ShopCatalog();
@@ -212,6 +214,7 @@ class RelationalRulesTest {
         TaggedValues.set(m.view, RelationalRules.MATERIALIZED_TAG, "true");
         TaggedValues.set(m.stock, RelationalNames.SYSTEM_SCHEMA_TAG, "true");
         TaggedValues.set(m.trigger, RelationalRules.COMPOUND_TAG, "INSERT OR UPDATE");
+        ModelOnlyKeys.mark(m.fkProduct);
         ElementRule code = switch (which) {
         case "schema" -> RelationalRules.inSchema("sales");
         case "table" -> RelationalRules.table("sales.order*");
@@ -235,6 +238,8 @@ class RelationalRulesTest {
         case "procedures" -> RelationalRules.PROCEDURES;
         case "documentary" -> RelationalRules.DOCUMENTARY;
         case "documentaryTag" -> ElementRules.tagged(RelationalRules.DOCUMENTARY_TAG, "true");
+        case "modelOnly" -> RelationalRules.MODEL_ONLY;
+        case "modelOnlyTag" -> ElementRules.tagged(RelationalRules.MODEL_ONLY_TAG, "true");
         default -> throw new IllegalArgumentException(which);
         };
 

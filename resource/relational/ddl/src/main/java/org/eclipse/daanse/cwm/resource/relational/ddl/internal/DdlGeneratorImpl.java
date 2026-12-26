@@ -48,6 +48,7 @@ import org.eclipse.daanse.cwm.model.cwm.resource.relational.enumerations.Procedu
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ColumnSets;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.Columns;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ForeignKeys;
+import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.ModelOnlyKeys;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.NamedColumnSets;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.PrimaryKeys;
 import org.eclipse.daanse.cwm.model.cwm.resource.relational.util.RelationalNames;
@@ -88,6 +89,12 @@ import org.eclipse.emf.ecore.util.EcoreUtil;
  * script runs the parts in order, the drop script runs them backwards. So the
  * drop script is the exact reverse of the create script and names what it
  * named.
+ * </p>
+ *
+ * <p>
+ * A key that holds in the model only ({@link ModelOnlyKeys}) is written
+ * nowhere: no primary key in {@code CREATE TABLE}, no unique constraint, no
+ * foreign key, and none that references such a key.
  * </p>
  *
  * <p>
@@ -692,7 +699,7 @@ public final class DdlGeneratorImpl implements DdlGenerator {
         /** The unique constraints of {@code table} that are no primary key and have columns. */
         private List<UniqueSpec> uniques(Table table) {
             List<UniqueSpec> specs = new ArrayList<>();
-            for (UniqueConstraint uc : Tables.uniqueConstraints(table)) {
+            for (UniqueConstraint uc : ModelOnlyKeys.uniqueConstraintsInDatabase(table)) {
                 if (uc instanceof PrimaryKey) {
                     continue;
                 }
@@ -723,7 +730,7 @@ public final class DdlGeneratorImpl implements DdlGenerator {
 
         private List<ForeignKeySpec> resolveForeignKeys(Table table) {
             List<ForeignKeySpec> specs = new ArrayList<>();
-            for (ForeignKey fk : Tables.foreignKeys(table)) {
+            for (ForeignKey fk : ModelOnlyKeys.foreignKeysInDatabase(table)) {
                 Optional<Table> target = ForeignKeys.targetTable(fk);
                 List<String> columns = ForeignKeys.columns(fk).stream().map(Column::getName).toList();
                 List<String> referencedColumns = fk.getUniqueKey() == null ? List.of()
@@ -837,7 +844,7 @@ public final class DdlGeneratorImpl implements DdlGenerator {
 
     private String createTableSql(TableReference tref, Table table, String primaryKeyName, List<String> inline) {
         List<ColumnDefinition> cols = CwmSchemaMapper.columnDefinitions(tref, table);
-        org.eclipse.daanse.sql.model.schema.PrimaryKey pk = Tables.findPrimaryKey(table)
+        org.eclipse.daanse.sql.model.schema.PrimaryKey pk = ModelOnlyKeys.primaryKeyInDatabase(table)
                 .filter(key -> !PrimaryKeys.columns(key).isEmpty())
                 .map(key -> CwmSchemaMapper.primaryKey(tref, key, primaryKeyName)).orElse(null);
         // ifNotExists is a wish, not an instruction: a dialect without
@@ -849,7 +856,7 @@ public final class DdlGeneratorImpl implements DdlGenerator {
     }
 
     private static String primaryKeyName(Table table, Function<ModelElement, String> names) {
-        return Tables.findPrimaryKey(table).map(names).orElse(null);
+        return ModelOnlyKeys.primaryKeyInDatabase(table).map(names).orElse(null);
     }
 
     /**

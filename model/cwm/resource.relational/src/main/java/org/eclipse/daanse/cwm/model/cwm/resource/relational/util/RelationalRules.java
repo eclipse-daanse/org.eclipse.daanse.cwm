@@ -73,6 +73,9 @@ import org.eclipse.emf.ecore.EClass;
  * <td>triggers that carry the tagged value {@value #COMPOUND_TAG}: Oracle's compound triggers</td></tr>
  * <tr><td>{@code is:documentary}</td><td>{@link #DOCUMENTARY}</td>
  * <td>what carries the tagged value {@value #DOCUMENTARY_TAG} = {@code true}</td></tr>
+ * <tr><td>{@code is:modelOnly}</td><td>{@link #MODEL_ONLY}</td>
+ * <td>keys that carry the tagged value {@value #MODEL_ONLY_TAG} = {@code true}: they hold in the model only
+ * ({@link ModelOnlyKeys})</td></tr>
  * </table>
  * <p>
  * The rules on kinds answer for a whole class ({@link ElementRule#matchesAllOf}),
@@ -119,6 +122,13 @@ public final class RelationalRules {
      * data hangs together, a database need not enforce it.
      */
     public static final String DOCUMENTARY_TAG = "daanse.ddl.documentary";
+
+    /**
+     * The tag that marks a key, a primary key, a unique constraint or a foreign key, as holding in the model only, with
+     * the value {@code true}: the model reads it as a key, the database has no such constraint and gets none
+     * ({@link ModelOnlyKeys}). A documentary key may be written to a database; a key of the model only never is.
+     */
+    public static final String MODEL_ONLY_TAG = "daanse.key.modelOnly";
 
     /**
      * The tag that marks a view as materialized: the database stores its rows
@@ -201,6 +211,10 @@ public final class RelationalRules {
     public static final ElementRule DOCUMENTARY = ElementRules.tagged(DOCUMENTARY_TAG, "true")
             .describedAs("is:documentary");
 
+    /** {@code is:modelOnly}: keys that carry the tagged value {@value #MODEL_ONLY_TAG} = {@code true}. */
+    public static final ElementRule MODEL_ONLY = ElementRules.tagged(MODEL_ONLY_TAG, "true")
+            .describedAs("is:modelOnly");
+
     /** The core words and {@code schema:}, {@code table:}, {@code view:} and the {@code is:} names of this class. */
     public static final RuleVocabulary VOCABULARY = RuleVocabulary.core()
             .withSelector("schema", RelationalRules::inSchema)
@@ -221,7 +235,8 @@ public final class RelationalRules {
             .withRule("trigger", TRIGGERS)
             .withRule("compound", COMPOUND_TRIGGERS)
             .withRule("procedure", PROCEDURES)
-            .withRule("documentary", DOCUMENTARY);
+            .withRule("documentary", DOCUMENTARY)
+            .withRule("modelOnly", MODEL_ONLY);
 
     private static final ConsequenceRule SQL_TYPES = ConsequenceRule.of("SQL data type",
             loss -> loss.target() instanceof SQLDataType ? Optional.of(Consequence.RETAIN) : Optional.empty());
