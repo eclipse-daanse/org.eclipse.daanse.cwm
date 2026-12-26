@@ -306,11 +306,10 @@ Datasets.derivedDatasets(poolRegister);            // [pools]
 ## Checking a model
 
 The rules are OCL invariants of the Ecore model. Outside Eclipse the classic OCL delegate is
-registered once; then the EMF check evaluates them:
+registered once (`OclSetUp` of `validation`); then the EMF check evaluates them:
 
 ```java
-OCLDelegateDomain.initialize(null);
-DelegateDomain.Factory.Registry.INSTANCE.put(OCLConstants.OCL_DELEGATE_URI_LPG, new OCLDelegateDomainFactory());
+OclSetUp.install();
 
 poolsGeojson.getAccessUrl().add("https://opendata.utility.example/dataset/pools");
 Diagnostic result = Diagnostician.INSTANCE.validate(model);

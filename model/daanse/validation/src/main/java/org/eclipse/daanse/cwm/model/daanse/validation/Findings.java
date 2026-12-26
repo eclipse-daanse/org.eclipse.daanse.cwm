@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -176,8 +177,9 @@ public final class Findings {
      * other checks. A finding weighs and says what the metadata of its constraint states ({@link #of}).
      *
      * <p>
-     * Where the invariants are written in OCL, the delegate the package names has to be installed before: a plain
-     * Java program has no plugin registry that does so.
+     * Where the invariants are written in OCL, the delegate the package names is installed before, once
+     * ({@link OclSetUp}): a plain Java program has no plugin registry that does so. The check runs alone
+     * ({@link #alone}), from whichever thread it is asked.
      * </p>
      *
      * @param module   the module of the rules the package's constraints are named by
@@ -187,6 +189,7 @@ public final class Findings {
      */
     public static List<Finding> ofInvariants(String module, EPackage ePackage, Iterable<? extends EObject> elements,
             Function<EObject, String> label) {
+        OclSetUp.install();
         EValidator registered = EValidator.Registry.INSTANCE.getEValidator(ePackage);
         EValidator validator = registered == null ? EObjectValidator.INSTANCE : registered;
         Map<Object, Object> context = new HashMap<>();
@@ -207,12 +210,15 @@ public final class Findings {
                 return EcoreUtil.convertToString(eDataType, value);
             }
         });
-        BasicDiagnostic diagnostic = new BasicDiagnostic();
-        for (EObject element : elements) {
-            if (element.eClass().getEPackage() == ePackage) {
-                validator.validate(element.eClass(), element, diagnostic, context);
+        BasicDiagnostic diagnostic = alone(ePackage, () -> {
+            BasicDiagnostic checked = new BasicDiagnostic();
+            for (EObject element : elements) {
+                if (element.eClass().getEPackage() == ePackage) {
+                    validator.validate(element.eClass(), element, checked, context);
+                }
             }
-        }
+            return checked;
+        });
         Set<String> stated = new LinkedHashSet<>();
         for (EClassifier classifier : ePackage.getEClassifiers()) {
             if (classifier instanceof EClass c) {
@@ -222,6 +228,23 @@ public final class Findings {
         return of(module, diagnostic).stream().filter(f -> f.module().equals(module) && stated.contains(f.rule()))
                 .toList();
     }
+
+    /**
+     * Runs {@code check}, a check of the invariants of {@code ePackage}, while no other thread checks invariants: the
+     * OCL delegate of a package evaluates every invariant in one environment, and two evaluations at once bind
+     * {@code self} twice in it; a class evaluates the invariants it inherits from another package in that package's
+     * environment, so the checks of two packages meet there. A program that calls the {@code Diagnostician} on such a
+     * package itself runs it here. The delegate is installed first ({@link OclSetUp}).
+     */
+    public static <T> T alone(EPackage ePackage, Supplier<T> check) {
+        OclSetUp.install();
+        synchronized (CHECKS) {
+            return check.get();
+        }
+    }
+
+    /** Held while invariants are checked. */
+    private static final Object CHECKS = new Object();
 
     /** The errors among the findings as lines of rule and message ({@link Finding#line()}), in their order. */
     public static List<String> errorLines(Collection<Finding> findings) {

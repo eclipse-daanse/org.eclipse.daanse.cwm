@@ -54,11 +54,6 @@ import org.eclipse.daanse.cwm.model.daanse.validation.Findings;
 import org.eclipse.daanse.cwm.model.daanse.validation.Rule;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EStructuralFeature;
-import org.eclipse.emf.ecore.EValidator;
-import org.eclipse.ocl.common.OCLConstants;
-import org.eclipse.ocl.ecore.delegate.DelegateDomain;
-import org.eclipse.ocl.ecore.delegate.OCLDelegateDomain;
-import org.eclipse.ocl.ecore.delegate.OCLDelegateDomainFactory;
 
 /**
  * Checks geometry features and their holdings, spatial relations, grid levels, grid systems and distance bands beyond
@@ -372,17 +367,6 @@ public final class SpatialModelValidator {
     private static final Set<Long> NUMBER_JDBC = Set.of(-6L, 5L, 4L, -5L, 6L, 7L, 8L, 2L, 3L);
     /** The JDBC type code ARRAY. */
     private static final long ARRAY_JDBC = 2003L;
-
-    static {
-        // the metamodel names the classic Eclipse OCL as the delegate of its invariants; outside Eclipse no plugin
-        // registry installs it, and the generated package looks its delegate domain up globally
-        if (EValidator.ValidationDelegate.Registry.INSTANCE
-                .getValidationDelegate(OCLConstants.OCL_DELEGATE_URI) == null) {
-            OCLDelegateDomain.initialize(null);
-        }
-        DelegateDomain.Factory.Registry.INSTANCE.putIfAbsent(OCLConstants.OCL_DELEGATE_URI_LPG,
-                new OCLDelegateDomainFactory());
-    }
 
     private SpatialModelValidator() {
     }

@@ -14,8 +14,13 @@ package org.eclipse.daanse.cwm.model.daanse.validation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.eclipse.daanse.cwm.model.daanse.validation.Finding.Severity;
 import org.eclipse.emf.common.util.BasicDiagnostic;
@@ -106,6 +111,36 @@ class FindingsTest {
     static void away() {
         EPackage.Registry.INSTANCE.remove(TOWNS.getNsURI());
         EValidator.ValidationDelegate.Registry.INSTANCE.remove(DELEGATE);
+    }
+
+    /** The checks of one package run one after the other, from however many threads they are asked. */
+    @Test
+    void theChecksOfOnePackageRunAlone() throws Exception {
+        AtomicInteger inside = new AtomicInteger();
+        AtomicInteger most = new AtomicInteger();
+        ExecutorService pool = Executors.newFixedThreadPool(8);
+        try {
+            List<Future<Integer>> runs = new ArrayList<>();
+            for (int i = 0; i < 64; i++) {
+                int n = i;
+                runs.add(pool.submit(() -> Findings.alone(EcorePackage.eINSTANCE, () -> {
+                    most.accumulateAndGet(inside.incrementAndGet(), Math::max);
+                    try {
+                        Thread.sleep(1);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    inside.decrementAndGet();
+                    return n;
+                })));
+            }
+            for (int i = 0; i < runs.size(); i++) {
+                assertThat(runs.get(i).get()).as("the answer of each check").isEqualTo(i);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(most.get()).as("checks of one package at once").isEqualTo(1);
     }
 
     @Test
