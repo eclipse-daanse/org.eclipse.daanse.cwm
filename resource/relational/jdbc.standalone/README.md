@@ -101,6 +101,10 @@ Catalog sales = CwmJdbcImport.load(connection, JdbcToCwmConfig.defaults().withCa
         .withSelection(CwmJdbcImport.selection(List.of("schema:sales", "is:role"))));
 CwmPackages.save(Path.of("target", CwmJdbcImport.fileName(sales)), List.of(sales));
 
+// or many schemas at once, each on a connection of its own the data source opens
+Catalog fast = CwmJdbcImport.load(dataSource, JdbcToCwmConfig.defaults().withCatalogName("shop")
+        .withParallelism(8));
+
 // or with the rules written as methods: the same selection as the texts in the comment
 Catalog own = CwmJdbcImport.load(connection, JdbcToCwmConfig.defaults().withCatalogName("shop")
         .withSelection(CatalogSelection.builder()
@@ -134,6 +138,23 @@ the tagged value `daanse.jdbc.scope` (`RelationalNames.SCOPE_TAG`) is the scope 
 `daanse.jdbc.scope.requested` (`RelationalNames.REQUESTED_SCOPE_TAG`) the scope it was asked for,
 where the two differ. The right each database wants, and what each shows a user, is shown by the
 example [`jdbc.load`](../../../examples/jdbc.load/README.md).
+
+## Reading: several schemas at once
+
+With `JdbcToCwmConfig.withParallelism(n)`, `n` above 1, the columns, keys, indexes, routines and
+grants of up to `n` schemas are read at once, each on a connection of its own; where a database
+answers per table, as for the column grants, up to `n` tables. The first connection is the one
+`load` is given or opens; the others come from the `DataSource`, or for a URL are opened the same
+way, when they are first needed, and are closed before `load` returns. A pool serves, as long as
+it gives that many connections at once; where it, or the database, gives fewer, the reading goes on
+with those it has, and the log says so at WARNING. The catalog is the one reading on one connection
+gives. Each connection reads at its own moment: what changes in the database while it is read may
+be seen by one connection and not by another.
+
+A `Connection` alone is read on it alone, as are the JDBC metadata without a metadata provider.
+An in-memory database that each connection opens anew (`jdbc:h2:mem:` without a name,
+`jdbc:duckdb:`, `jdbc:sqlite::memory:`) is read on one connection: a second one would see an empty
+database. The default is 1.
 
 ## Reading: the schemas the selection leaves out
 

@@ -24,8 +24,8 @@ import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
  * {@link #defaults()} and derive with the {@code with} methods.
  *
  * <p>
- * {@link #scope()} and {@link #strictScope()} say how the database is read, so they count where the
- * snapshot is taken, as {@code CwmJdbcImport.load} takes it. A {@link CwmLoader} given a snapshot
+ * {@link #scope()}, {@link #strictScope()} and {@link #parallelism()} say how the database is read, so
+ * they count where the snapshot is taken, as {@code CwmJdbcImport.load} takes it. A {@link CwmLoader} given a snapshot
  * takes the scope from the snapshot, which says the scope it was asked for and the one it was read
  * in.
  * </p>
@@ -39,9 +39,13 @@ import org.eclipse.daanse.sql.jdbc.api.MetadataScope;
  *                    whole database, or {@link MetadataScope#USER}, what the connected user may see
  * @param strictScope whether a connection that may not read in {@code scope} fails the read; without, it
  *                    is read in {@link MetadataScope#USER} as a whole, and the catalog says so
+ * @param parallelism on how many connections at most the database is read at once, {@code 1} or more:
+ *                    the steps that ask schema by schema or table by table ask on all of them, and the
+ *                    catalog is the one a reading on one connection gives. More than one needs a source
+ *                    of connections, such as a {@code DataSource}
  */
 public record JdbcToCwmConfig(String catalogName, Selection selection, String commentType, MetadataScope scope,
-        boolean strictScope) {
+        boolean strictScope, int parallelism) {
 
     public JdbcToCwmConfig {
         Objects.requireNonNull(selection, "selection");
@@ -50,6 +54,23 @@ public record JdbcToCwmConfig(String catalogName, Selection selection, String co
         if (commentType.isBlank()) {
             throw new IllegalArgumentException("commentType must not be blank; leave comments out with !is:comment");
         }
+        if (parallelism < 1) {
+            throw new IllegalArgumentException("parallelism " + parallelism + " is less than 1");
+        }
+    }
+
+    /**
+     * A configuration read on one connection.
+     *
+     * @param catalogName the name of the catalog; {@code null} or blank: the name of the database product
+     * @param selection   what is read
+     * @param commentType the {@code type} of the descriptions the comments of the database are read into
+     * @param scope       from whose point of view the database is read
+     * @param strictScope whether a connection that may not read in {@code scope} fails the read
+     */
+    public JdbcToCwmConfig(String catalogName, Selection selection, String commentType, MetadataScope scope,
+            boolean strictScope) {
+        this(catalogName, selection, commentType, scope, strictScope, 1);
     }
 
     /**
@@ -74,15 +95,15 @@ public record JdbcToCwmConfig(String catalogName, Selection selection, String co
     }
 
     public JdbcToCwmConfig withCatalogName(String name) {
-        return new JdbcToCwmConfig(name, selection, commentType, scope, strictScope);
+        return new JdbcToCwmConfig(name, selection, commentType, scope, strictScope, parallelism);
     }
 
     public JdbcToCwmConfig withSelection(Selection value) {
-        return new JdbcToCwmConfig(catalogName, value, commentType, scope, strictScope);
+        return new JdbcToCwmConfig(catalogName, value, commentType, scope, strictScope, parallelism);
     }
 
     public JdbcToCwmConfig withCommentType(String type) {
-        return new JdbcToCwmConfig(catalogName, selection, type, scope, strictScope);
+        return new JdbcToCwmConfig(catalogName, selection, type, scope, strictScope, parallelism);
     }
 
     /**
@@ -94,7 +115,7 @@ public record JdbcToCwmConfig(String catalogName, Selection selection, String co
      * @return the configuration with that scope
      */
     public JdbcToCwmConfig withScope(MetadataScope value) {
-        return new JdbcToCwmConfig(catalogName, selection, commentType, value, strictScope);
+        return new JdbcToCwmConfig(catalogName, selection, commentType, value, strictScope, parallelism);
     }
 
     /**
@@ -107,6 +128,17 @@ public record JdbcToCwmConfig(String catalogName, Selection selection, String co
      * @return the configuration so strict
      */
     public JdbcToCwmConfig withStrictScope(boolean value) {
-        return new JdbcToCwmConfig(catalogName, selection, commentType, scope, value);
+        return new JdbcToCwmConfig(catalogName, selection, commentType, scope, value, parallelism);
+    }
+
+    /**
+     * This configuration reading on up to {@code value} connections at once.
+     *
+     * @param value how many connections at most, {@code 1} or more
+     * @return the configuration with that parallelism
+     * @throws IllegalArgumentException where {@code value} is less than {@code 1}
+     */
+    public JdbcToCwmConfig withParallelism(int value) {
+        return new JdbcToCwmConfig(catalogName, selection, commentType, scope, strictScope, value);
     }
 }

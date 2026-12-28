@@ -95,6 +95,27 @@ class ImportJdbcMojoTest {
     }
 
     @Test
+    void severalConnectionsWriteTheFileOfOneAndLessThanOneFailsTheGoal(@TempDir Path out) throws Exception {
+        ImportJdbcMojo mojo = mojo(out.resolve("one"));
+        set(mojo, "user", "sa");
+        set(mojo, "password", "");
+        set(mojo, "catalogName", "shop");
+        mojo.execute();
+        ImportJdbcMojo several = mojo(out.resolve("several"));
+        set(several, "user", "sa");
+        set(several, "password", "");
+        set(several, "catalogName", "shop");
+        set(several, "parallelism", 3);
+        several.execute();
+
+        assertThat(Files.readString(out.resolve("several/shop.xmi")))
+                .isEqualTo(Files.readString(out.resolve("one/shop.xmi")));
+        set(several, "parallelism", 0);
+        assertThatThrownBy(several::execute).isInstanceOf(MojoFailureException.class)
+                .hasMessage("cwm-jdbc: parallelism 0 is less than 1");
+    }
+
+    @Test
     void ruleTextsSelectWhatIsRead_kindsInclusive(@TempDir Path out) throws Exception {
         ImportJdbcMojo mojo = mojo(out);
         set(mojo, "user", "sa");

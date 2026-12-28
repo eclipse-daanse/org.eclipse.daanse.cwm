@@ -79,12 +79,20 @@ public final class CwmJdbcImport {
     /**
      * The catalog of the database at {@code url}, as {@link #load(Connection, JdbcToCwmConfig)}
      * gives it: connects as {@link Connections#connect(String, String, String, String, ClassLoader)}
-     * does, loads, and closes the connection.
+     * does, loads, and closes the connection. With a {@link JdbcToCwmConfig#parallelism()} above one
+     * the further connections are opened the same way; an in-memory database without name, which is
+     * a database of its own for each connection ({@link Connections#privateToEachConnection}), is
+     * read on one.
      */
     public static Catalog load(String url, String user, String password, String driverClass, ClassLoader loader,
             JdbcToCwmConfig config) throws SQLException {
+        JdbcToCwmConfig settings = config == null ? JdbcToCwmConfig.defaults() : config;
+        if (settings.parallelism() > 1 && Connections.privateToEachConnection(url)) {
+            LOGGER.log(Level.INFO, "{0} is a database of its own for each connection: read on one", url);
+            settings = settings.withParallelism(1);
+        }
         try (Connection connection = Connections.connect(url, user, password, driverClass, loader)) {
-            return load(connection, config);
+            return load(connection, Connections.dataSource(url, user, password, driverClass, loader), settings);
         }
     }
 
@@ -92,11 +100,13 @@ public final class CwmJdbcImport {
      * The catalog of the database behind {@code dataSource}, as
      * {@link #load(Connection, JdbcToCwmConfig)} gives it: for a configured {@code DataSource}
      * (a pool, an OSGi service, a remote DuckDB that attaches its server on connect) where a URL is
-     * not enough. The connection is closed afterwards.
+     * not enough. The connection is closed afterwards. With a {@link JdbcToCwmConfig#parallelism()}
+     * above one the further connections come from {@code dataSource} too, opened when needed and
+     * closed afterwards: a pool must give that many at once, and each must reach the same database.
      */
     public static Catalog load(DataSource dataSource, JdbcToCwmConfig config) throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
-            return load(connection, config);
+            return load(connection, dataSource, config);
         }
     }
 
@@ -130,6 +140,10 @@ public final class CwmJdbcImport {
      * {@code DATABASE} fails instead, saying the same.
      * </p>
      * <p>
+     * Read on {@code connection} alone: a {@link JdbcToCwmConfig#parallelism()} above one needs a
+     * source of further connections, {@link #load(DataSource, JdbcToCwmConfig)}.
+     * </p>
+     * <p>
      * A schema the selection leaves out as a whole is not read at all: one an exclude rule matches
      * ({@code !schema:SYS}, {@code !is:systemSchema}), or, where all include rules are bound to
      * schemas, one none of them names. The catalog is the one a reading of everything would give.
@@ -148,6 +162,12 @@ public final class CwmJdbcImport {
      *                                 missing provider module, or that the database has none
      */
     public static Catalog load(Connection connection, JdbcToCwmConfig config) throws SQLException {
+        return load(connection, null, config);
+    }
+
+    /** As {@link #load(Connection, JdbcToCwmConfig)}, on further connections of {@code further}. */
+    private static Catalog load(Connection connection, DataSource further, JdbcToCwmConfig config)
+            throws SQLException {
         JdbcToCwmConfig settings = config == null ? JdbcToCwmConfig.defaults() : config;
         boolean logged = LOGGER.isLoggable(Level.INFO);
         DatabaseServiceImpl service = new DatabaseServiceImpl();
@@ -156,11 +176,19 @@ public final class CwmJdbcImport {
             providerMissing(connection, settings);
         }
         if (logged) {
-            LOGGER.log(Level.INFO, "Importing catalog {0} in scope {1}{2} with {3}, {4,number,#} selection rules",
+            LOGGER.log(Level.INFO,
+                    "Importing catalog {0} in scope {1}{2} with {3}, {4,number,#} selection rules, on up to "
+                            + "{5,number,#} connections",
                     settings.catalogName() == null ? "(named by the database)" : settings.catalogName(),
                     settings.scope(), settings.strictScope() ? " strictly" : "",
                     provider.map(p -> p.getClass().getSimpleName()).orElse("the JDBC metadata alone"),
-                    settings.selection().includes().size() + settings.selection().excludes().size());
+                    settings.selection().includes().size() + settings.selection().excludes().size(),
+                    further == null || provider.isEmpty() ? 1 : settings.parallelism());
+        }
+        if (settings.parallelism() > 1 && (further == null || provider.isEmpty())) {
+            LOGGER.log(Level.WARNING, "parallelism {0,number,#} not used: read on one connection, {1}",
+                    settings.parallelism(), further == null ? "there is no source of further connections"
+                            : "as the JDBC metadata alone are");
         }
         CwmLoaderImpl loader = new CwmLoaderImpl(List.of(new PrivilegeLoaderImpl()));
         SchemaFilter selected = loader.schemaFilter(settings, connection.getMetaData().getDatabaseProductName());
@@ -173,7 +201,8 @@ public final class CwmJdbcImport {
             return reads;
         };
         MetaInfo info = provider.isPresent()
-                ? service.createMetaInfo(connection, provider.get(), settings.strictScope(), schemas)
+                ? service.createMetaInfo(connection, provider.get(), settings.strictScope(), schemas, further,
+                        settings.parallelism())
                 : askedFor(service.createMetaInfo(connection, schemas), settings.scope());
         if (logged) {
             StructureInfo structure = info.structureInfo();

@@ -84,6 +84,17 @@ public class ImportJdbcMojo extends AbstractJdbcMojo {
     @Parameter(property = "cwm-jdbc.strictScope", defaultValue = "false")
     private boolean strictScope;
 
+    /**
+     * On how many connections at most the database is read at once: the steps that ask schema by
+     * schema or table by table, the columns, keys, indexes, routines and grants of each schema, ask on
+     * all of them, and the catalog is the one a reading on one connection gives. The further
+     * connections are opened like the first, when needed, and closed afterwards; where the database
+     * allows fewer, the reading goes on with those it opened. An in-memory database without name is
+     * read on one.
+     */
+    @Parameter(property = "cwm-jdbc.parallelism", defaultValue = "1")
+    private int parallelism = 1;
+
     /** Where the XMI is written. */
     @Parameter(property = "cwm-jdbc.outputDirectory", defaultValue = "${project.build.directory}/generated-cwm")
     private File outputDirectory;
@@ -102,8 +113,12 @@ public class ImportJdbcMojo extends AbstractJdbcMojo {
     @Override
     protected void run() throws MojoExecutionException, MojoFailureException {
         Login login = login();
+        if (parallelism < 1) {
+            throw new MojoFailureException("cwm-jdbc: parallelism " + parallelism + " is less than 1");
+        }
         JdbcToCwmConfig config = JdbcToCwmConfig.defaults().withCatalogName(catalogName)
-                .withSelection(rules(selection)).withScope(scope(scope)).withStrictScope(strictScope);
+                .withSelection(rules(selection)).withScope(scope(scope)).withStrictScope(strictScope)
+                .withParallelism(parallelism);
         Catalog catalog;
         try (URLClassLoader driverLoader = driverLoader()) {
             catalog = CwmJdbcImport.load(url, login.user(), login.password(), driverClass, driverLoader, config);

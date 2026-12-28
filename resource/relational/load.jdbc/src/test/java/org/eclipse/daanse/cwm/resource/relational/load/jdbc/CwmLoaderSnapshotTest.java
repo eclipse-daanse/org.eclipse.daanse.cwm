@@ -365,6 +365,13 @@ class CwmLoaderSnapshotTest {
                 .isEqualTo(defaults.withCatalogName("shop"));
         assertThatThrownBy(() -> defaults.withScope(null)).isInstanceOf(NullPointerException.class)
                 .hasMessage("scope");
+        assertThat(defaults.parallelism()).isEqualTo(1);
+        assertThat(defaults.withParallelism(4).withScope(MetadataScope.USER).withCatalogName("shop").parallelism())
+                .isEqualTo(4);
+        assertThat(new JdbcToCwmConfig("shop", Selection.all(), Descriptions.JDBC_REMARKS, MetadataScope.USER, true))
+                .isEqualTo(defaults.withCatalogName("shop").withScope(MetadataScope.USER).withStrictScope(true));
+        assertThatThrownBy(() -> defaults.withParallelism(0)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("parallelism 0 is less than 1");
     }
 
     // --- what the selection reads ---------------------------------------------------------------
