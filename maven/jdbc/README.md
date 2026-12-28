@@ -155,6 +155,7 @@ are those of both goals; the settings of the export alone are in
 | `selection` | `cwm-jdbc.selection` | list of rules | everything | What is read, one [rule](../README.md#selection-rules) per `<rule>` element (on the command line comma-separated). An include rule that matches nothing fails the goal. |
 | `scope` | `cwm-jdbc.scope` | `database` or `user` | `database` | From whose point of view the database is read: `database`, the whole database, every schema, object, role, membership and grant; `user`, what the connected user may see. Most databases allow the whole only with a right (Oracle `SELECT_CATALOG_ROLE`, SQL Server `VIEW DEFINITION`, MySQL `SELECT, SHOW VIEW, TRIGGER ON *.*`, MariaDB these and `EXECUTE`); a connection without it is read as its user sees it, and the catalog says so (see [What you get](#what-you-get)). Another value fails the goal. |
 | `strictScope` | `cwm-jdbc.strictScope` | boolean | `false` | Fail the goal, before anything is read, where the connection may not read in `scope`, naming the right it lacks or that the database has no metadata provider, instead of reading what its user may see. |
+| `parallelism` | `cwm-jdbc.parallelism` | number | `1` | On how many connections at most the database is read at once. The steps that ask schema by schema or table by table (the columns, keys, indexes, routines and grants of each schema, the column grants of each table) ask on all of them; the catalog is the one a reading on one connection gives. The further connections are opened like the first, when a step needs them, and closed afterwards; where the database allows fewer, the reading goes on with those it opened. An in-memory database without name (`jdbc:h2:mem:`, `jdbc:duckdb:`) is a database of its own for each connection and is read on one; so is a database without metadata provider. Less than `1` fails the goal. |
 
 ### Output
 
@@ -358,6 +359,21 @@ shell histories.
 
 `!is:systemSchema` leaves out the schemas the database keeps for itself, and they are not read:
 see [Selection rules](../README.md#selection-rules).
+
+### Many schemas, read on several connections
+
+```xml
+<configuration>
+  <parallelism>8</parallelism>
+  <selection>
+    <rule>!is:systemSchema</rule>
+  </selection>
+</configuration>
+```
+
+The columns, keys, indexes, routines and grants of eight schemas are read at once, each schema on
+a connection of its own; the catalog is the same as with one connection. The database must allow
+the user eight connections at once; where it allows fewer, the reading goes on with those it opened.
 
 ### Keep the model in the sources
 
