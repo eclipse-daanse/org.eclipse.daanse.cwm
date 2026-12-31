@@ -74,6 +74,40 @@ class CwmPackagesTest {
         assertThat(CwmPackages.registerKnown()).as("found again, registered once").isEqualTo(found);
     }
 
+    /**
+     * Every Daanse model of this line on the class path announces itself (all but the R resource, which stays off it
+     * to show an absent model): each package is found by its provider, none of them is named.
+     */
+    @Test
+    void everyDaanseModelOnTheClassPathAnnouncesItself() {
+        String daanse = "https://www.daanse.org/spec/org.eclipse.daanse.cwm.model.daanse.";
+
+        List<String> found = CwmPackages.registerKnown().stream().map(EPackage::getNsURI)
+                .filter(uri -> uri.startsWith(daanse)).map(uri -> uri.substring(daanse.length())).toList();
+
+        assertThat(found).as("the Daanse packages found").containsExactlyInAnyOrder(
+                "units",
+                "mapping.relational",
+                "resource.sensinact",
+                "mapping.sensinact",
+                "governance.lifecycle",
+                "governance.recording",
+                "governance.obligations",
+                "governance.deidentification",
+                "governance.transparency",
+                "governance.criticality",
+                "semantictype.base",
+                "dcat",
+                "resource.relational.privilege",
+                "spatial",
+                "resource.json",
+                "resource.calc",
+                "resource.spatial.feature",
+                "gdpr/processing",
+                "gdpr/assessment");
+        assertThat(CwmPackages.KNOWN).noneMatch(name -> name.startsWith("org.eclipse.daanse.cwm.model.daanse."));
+    }
+
     /** A Daanse model that is not on the class path is simply absent: nothing fails, nothing stands for it. */
     @Test
     void aModelNotOnTheClassPathIsAbsent() {
