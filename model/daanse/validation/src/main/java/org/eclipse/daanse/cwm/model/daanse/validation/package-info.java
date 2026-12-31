@@ -15,6 +15,8 @@
  * names its rule and weighs, a {@link org.eclipse.daanse.cwm.model.daanse.validation.Rule} states a check as data and
  * makes its findings, {@link org.eclipse.daanse.cwm.model.daanse.validation.Findings} reads what the EMF check of a
  * model and the invariants of a metamodel say as findings.
+ * {@link org.eclipse.daanse.cwm.model.daanse.validation.CredentialRules} keeps credentials out of any model,
+ * {@link org.eclipse.daanse.cwm.model.daanse.validation.StandIns} reads the stand-ins a program fills in.
  */
 @org.osgi.annotation.bundle.Export
 @org.osgi.annotation.versioning.Version("1.0")

@@ -37,6 +37,7 @@
     <module>resource.calc</module>
     <module>governance</module>
     <module>resource.relational.privilege</module>
+    <module>deployment</module>
     <module>dcat</module>
   </modules>
 </project>

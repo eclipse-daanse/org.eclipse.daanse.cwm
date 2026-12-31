@@ -23,15 +23,16 @@
   <name>Daanse CWM — findings of the model validators</name>
   <description>The one form in which a validator of a Daanse model reports: a Finding names its module and rule,
     its severity, the element it is about and what is wrong; a Rule states a check as data and makes its
-    findings; Findings reads what the EMF check of a model says as findings. Plain Java on EMF, no model of
-    its own.</description>
+    findings; Findings reads what the EMF check of a model says as findings. CredentialRules keeps credentials
+    out of any model, StandIns reads the stand-ins a program fills in. Plain Java on EMF, no model of its
+    own.</description>
   <dependencies>
-    <!-- the tests name CWM packages as the elements of findings -->
+    <!-- CredentialRules reads tagged values and the names of model elements; the tests name CWM packages as
+      the elements of findings -->
     <dependency>
       <groupId>org.eclipse.daanse</groupId>
       <artifactId>org.eclipse.daanse.cwm.model.cwm.objectmodel.core</artifactId>
       <version>0.0.1-SNAPSHOT</version>
-      <scope>test</scope>
     </dependency>
     <!-- Classic Eclipse OCL, installed once as the delegate of the invariants the metamodels write in OCL (OclSetUp);
       the 2013-era poms declare version ranges against coordinates that no longer exist, so their transitive

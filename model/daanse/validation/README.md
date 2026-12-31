@@ -9,6 +9,8 @@ module is plain Java on EMF and holds no model of its own.
 | `Finding` | one result of a check: the module and the rule (`spatial/SP2`), the severity (`ERROR`, `WARNING`, `INFO`), the element it is about and what is wrong, for a person |
 | `Rule` | a rule stated as data: module, code, severity and the sentence of what it asks of a model; `at(element, message)` makes a finding of it |
 | `Findings` | what the EMF check of a model (`Diagnostician`) says, as findings: a constraint named by its rule is a finding of that rule, any other diagnostic one of the module `ecore`; the findings of the invariants a metamodel states (`ofInvariants`); the findings as lines of rule and message |
+| `CredentialRules` | keeps credentials out of any model, by reflection over its tree (module `credentials`): S1 no tagged value has a tag named like a credential, S2 no set attribute is named so, S3 no text value holds a URL with user info or a parameter named like a credential |
+| `StandIns` | the stand-ins `${name}` in a value of a model, which the program reading the model fills in from its own settings when it uses the value; the filled value is never written back |
 
 A rule is numbered within its module; module and rule together name it among all models. A rule
 weighs the same wherever it is checked: a check whose finding weighs otherwise is a rule of its
@@ -46,6 +48,7 @@ package's OCL environment, so the checks of two packages meet there.
 
 ## Relations
 
-- Builds on EMF (`EObject`, `Diagnostic`, `EValidator`) and on the classic Eclipse OCL it installs; knows no CWM
-  class.
+- Builds on EMF (`EObject`, `Diagnostic`, `EValidator`) and on the classic Eclipse OCL it installs; only
+  `CredentialRules` knows CWM classes
+  (`ModelElement` for the names on the way to a finding, `TaggedValue` for the tags).
 - The validators of `spatial` and `resource.spatial.feature` report in it.
